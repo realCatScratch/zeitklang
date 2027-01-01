@@ -136,8 +136,8 @@ async function spFindRandom(g){
  for(let attempt=0;attempt<15;attempt++){
   if(game!==g)return null;
   const genre=pick(genres),year=+s.from+Math.floor(Math.random()*(+s.to-+s.from+1));
-  // nur die ersten 100 Treffer, bei späteren Versuchen weiter vorne (kleine Genres)
-  const offset=10*Math.floor(Math.random()*(attempt<8?10:2));
+  // nur die ersten 30 Treffer, bei späteren Versuchen weiter vorne (kleine Genres)
+  const offset=10*Math.floor(Math.random()*(attempt<8?3:1));
   const d=await spApi('/search?'+new URLSearchParams({q:'genre:"'+SP_GENRES[genre]+'" year:'+year,type:'track',limit:10,offset}));
   let found=(d.tracks?.items||[]).filter(t=>t&&t.uri&&t.album&&(genre==='Filmmusik'||t.album.album_type!=='compilation')&&!/karaoke|tribute|made famous|cover version/i.test(t.name+' '+t.album.name+' '+t.artists[0].name)&&!g.used.includes(songKey(t.name,t.artists[0].name)));
   found.sort(()=>Math.random()-.5);
@@ -160,7 +160,7 @@ async function spDrawRandom(){
  if(game===g&&page==='game'&&g.phase==='guess')renderGame();
 }
 function spRandomOptions(){
- return `<div><label for="lastfm">Last.fm API-Key (optional, für das Hörer-Limit)</label><input id="lastfm" value="${esc(cfg.lastfmKey||'')}" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="setupChange()"></div><div><label for="minl">Mindestens so viele Hörer auf Last.fm</label><select id="minl" onchange="setupChange()">${[50000,100000,250000,500000,1000000].map(n=>`<option value="${n}" ${+(cfg.minListeners||100000)===n?'selected':''}>${n.toLocaleString('de-DE')}</option>`).join('')}</select></div><p class="small">Ohne Key wird nur aus den ersten 100 Suchtreffern gezogen.</p>`;
+ return `<div><label for="lastfm">Last.fm API-Key (optional, für das Hörer-Limit)</label><input id="lastfm" value="${esc(cfg.lastfmKey||'')}" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="setupChange()"></div><div><label for="minl">Mindestens so viele Hörer auf Last.fm</label><select id="minl" onchange="setupChange()">${[50000,100000,250000,500000,1000000].map(n=>`<option value="${n}" ${+(cfg.minListeners||100000)===n?'selected':''}>${n.toLocaleString('de-DE')}</option>`).join('')}</select></div><p class="small">Ohne Key wird nur aus den ersten 30 Suchtreffern gezogen.</p>`;
 }
 function spSetSource(v){setupChange();cfg.spSource=v;save();renderSetup()}
 function spCard(){
