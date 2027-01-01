@@ -15,6 +15,8 @@
 .playbig:disabled{opacity:.42}
 .tip{margin:0 auto;display:block}.tipyear{font-size:34px;font-weight:900;color:var(--accent2);text-align:center}
 .fold{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:0 14px;margin:12px 0}.fold>summary{cursor:pointer;font-weight:750;padding:14px 0}.fold>.section{border:0;box-shadow:none;background:none;padding:0;margin:0 0 14px}.fold>div{padding-bottom:14px}.musicpanel .fold{text-align:left}
+.song-genre{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;margin:0 auto 12px;width:fit-content;max-width:100%;padding:7px 13px;border:1px solid #519e83;background:#1e463c;color:#b1f8d9;border-radius:999px;font-size:14px;line-height:1.35;overflow-wrap:anywhere}.song-genre .genre-label{font-size:12px;font-weight:650;color:#b1cec2}.song-genre.unknown{background:#131a28;border-color:var(--line);color:var(--muted)}.song-genre.unknown .genre-label{color:var(--muted)}
+.difficulty-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.difficulty-grid .choice{min-height:84px}.lb-song-stat{font-size:12px;color:var(--accent);margin-top:3px;overflow-wrap:anywhere}.lb-song-stat.unknown{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -36,7 +38,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
 const validYear=y=>Number.isInteger(Number(y))&&Number(y)>=MINYEAR&&Number(y)<=THISYEAR;
 const normalize=s=>String(s??'').trim().toLowerCase();
 let raw={};try{raw=JSON.parse(localStorage.getItem(STORAGE)||'{}')||{}}catch(e){}
-const cfg={mode:'host',genres:[],from:1970,to:THISYEAR-1,names:'Spieler 1, Spieler 2',goal:10,requireYear:false,...raw.cfg};
+const cfg={mode:'host',genres:[],from:1970,to:THISYEAR-1,names:'Spieler 1, Spieler 2',goal:10,requireYear:false,difficulty:'random',...raw.cfg};
 if(![5,10,15,20,30,50].includes(+cfg.goal))cfg.goal=10;
 delete cfg.yearBonus;
 let oldGame=!!raw.game&&raw.game.kind!=='party';
@@ -44,7 +46,7 @@ let catalog=Array.isArray(raw.catalog)?raw.catalog:[], game=raw.game?.kind==='pa
 const POINT=840; // divisible by every possible number of players (1 through 8)
 const fmt=n=>new Intl.NumberFormat('de-DE',{maximumFractionDigits:2}).format(n/POINT);
 const files=new Map();let audioURL=null, currentAudio=null, modalClose=null;
-function save(){try{localStorage.setItem(STORAGE,JSON.stringify({cfg,catalog,game}))}catch(e){console.warn('Lokale Speicherung nicht verfügbar.',e)}}
+function save(){try{localStorage.setItem(STORAGE,JSON.stringify({cfg,catalog,game:game?.settings.mode==='spotify'?null:game}))}catch(e){console.warn('Lokale Speicherung nicht verfügbar.',e)}}
 function stopAudio(){audio.pause();audio.removeAttribute('src');audio.load();if(audioURL)URL.revokeObjectURL(audioURL);audioURL=null;currentAudio=null;}
 function closeModal(){modal.classList.add('hidden');modal.innerHTML='';modalClose=null;}
 function showModal(html, close=closeModal){modal.innerHTML='<section class="dialog" role="dialog" aria-modal="true">'+html+'</section>';modal.classList.remove('hidden');modalClose=close;}
@@ -55,7 +57,123 @@ function go(p){stopAudio();closeModal();page=p;render();}
 function render(){nav();if(page==='setup')renderSetup();else if(page==='pool')renderPool();else if(page==='help')renderHelp();else renderGame();}
 function genFilter(t,settings=cfg){return validYear(t.year)&&+t.year>=+settings.from&&+t.year<=+settings.to&&(!settings.genres.length||settings.genres.some(g=>normalize(g)===normalize(t.genre)))&&t.title&&t.artist}
 function poolCount(){return catalog.filter(t=>genFilter(t)).length}
-function setupChange(){cfg.from=Number($('#from').value);cfg.to=Number($('#to').value);cfg.names=$('#names').value;cfg.goal=Number($('#goal').value);cfg.requireYear=$('#requireYear').checked;const lf=$('#lastfm');if(lf)cfg.lastfmKey=lf.value.trim();const ml=$('#minl');if(ml)cfg.minListeners=+ml.value;const cid=$('#clientid');if(cid)cfg.clientId=cid.value.trim();save();$('#poolcount').textContent=poolCount()+' passende Songs';}
+/* ListenBrainz: ausschließlich unabhängig gepflegter, lokaler Songpool.
+   Keine Übermittlung von Spotify-Playlist- oder Suchdaten. */
+const LB_LEVELS={random:'Zufall',easy:'Einfach',normal:'Normal',hard:'Schwer'};
+const LB_DESCRIPTIONS={random:'Alle passenden Songs, auch ohne Hörerdaten.',easy:'Je Genre die bekanntesten 20 %.',normal:'Je Genre die bekanntesten 50 %.',hard:'Je Genre die weniger bekannten 50 %.'};
+const LB_TTL=30*24*60*60*1000;
+const mbidValid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(x);
+function lbCount(t){return Number.isSafeInteger(t?.lbListeners)&&t.lbListeners>=0?t.lbListeners:null}
+function lbPlayCount(t){return Number.isSafeInteger(t?.lbPlays)&&t.lbPlays>=0?t.lbPlays:null}
+const lbNumber=n=>n.toLocaleString('de-DE');
+function poolCandidates(settings=cfg){
+ const all=catalog.filter(t=>genFilter(t,settings)),level=settings.difficulty||'random';
+ if(level==='random'||!Object.hasOwn(LB_LEVELS,level))return all;
+ const groups=new Map();
+ for(const t of all){if(lbCount(t)===null)continue;const key=normalize(t.genre);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(t)}
+ const result=[];
+ for(const arr of groups.values()){
+  arr.sort((a,b)=>lbCount(b)-lbCount(a));
+  if(level==='hard'){const threshold=lbCount(arr[Math.floor(arr.length/2)]);result.push(...arr.filter(t=>lbCount(t)<=threshold))}
+  else{const threshold=lbCount(arr[Math.max(0,Math.ceil(arr.length*(level==='easy'?.2:.5))-1)]);result.push(...arr.filter(t=>lbCount(t)>=threshold))}
+ }
+ return result;
+}
+function poolDifficultySummary(settings=cfg){
+ const all=catalog.filter(t=>genFilter(t,settings)),known=all.filter(t=>lbCount(t)!==null).length;
+ return poolCandidates(settings).length+' spielbare von '+all.length+' passenden Songs · '+known+' mit Hörerdaten';
+}
+function lbDifficultyCard(){
+ const level=cfg.difficulty||'random';
+ return `<section class="section"><h2>Schwierigkeit</h2><div class="difficulty-grid">${Object.entries(LB_LEVELS).map(([v,name])=>`<button type="button" class="choice ${level===v?'selected':''}" aria-pressed="${level===v}" onclick="setDifficulty('${v}')"><strong>${name}</strong><span>${LB_DESCRIPTIONS[v]}</span></button>`).join('')}</div><p class="small" style="margin-top:10px" id="difficulty-count">${esc(poolDifficultySummary())}</p>${level!=='random'?`<p class="small" style="margin-top:7px">Verglichen werden ListenBrainz-Hörer im ausgewählten Jahresbereich, getrennt nach Genre. Fehlende Werte werden nicht als 0 gewertet.</p><div class="spacer"></div>${button('Hörerdaten im Songpool laden',"setupChange();go('pool')",'compact wide')}`:''}</section>`;
+}
+function setDifficulty(level){if(!Object.hasOwn(LB_LEVELS,level))return;setupChange();cfg.difficulty=level;save();renderSetup()}
+let lbToken='',lbRunning=false,lbCancelled=false,lbMessage='',lbNextRequest=0;
+try{lbToken=sessionStorage.getItem('zeitklang_lb_token')||''}catch(e){}
+function setLbToken(v){lbToken=v.trim();try{if(lbToken)sessionStorage.setItem('zeitklang_lb_token',lbToken);else sessionStorage.removeItem('zeitklang_lb_token')}catch(e){}}
+function lbSetMessage(s){lbMessage=s;const el=$('#lb-msg');if(el)el.textContent=s}
+function lbPanel(){
+ const matching=catalog.filter(t=>t.title&&t.artist),known=matching.filter(t=>lbCount(t)!==null).length,missing=matching.length-known;
+ return `<section class="section"><h2>ListenBrainz · Bekanntheit</h2><p class="small">${known} von ${matching.length} Songs mit Hörerzahl · ${missing} ohne Wert. Die Daten beziehen sich auf die ListenBrainz-Community.</p><div class="spacer"></div><label for="lb-token">ListenBrainz User Token</label><input id="lb-token" type="password" value="${esc(lbToken)}" placeholder="Token aus den Einstellungen" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="setLbToken(this.value)" ${lbRunning?'disabled':''}><p class="small" style="margin-top:7px">Kostenlos unter <a class="muted" href="https://listenbrainz.org/settings/" target="_blank" rel="noopener noreferrer">listenbrainz.org/settings</a>. Dient nur der Song-Zuordnung und bleibt in dieser Browser-Sitzung.</p><div class="spacer"></div><div class="stack">${button('Fehlende / ältere Hörerdaten laden','lbUpdate(false)','primary wide',lbRunning||!matching.length?'disabled':'')}${button('Alle Hörerdaten aktualisieren','lbUpdate(true)','wide compact',lbRunning||!matching.length?'disabled':'')}${lbRunning?button('Abbrechen','cancelLbUpdate()','compact danger'):''}</div><p class="small" style="margin-top:8px">Nur Titel und Interpret deines eigenen Songpools bzw. die MusicBrainz-ID werden abgefragt, keine Musikdateien. Werte werden 30 Tage zwischengespeichert.</p><div id="lb-msg" class="notice" style="margin-top:10px" aria-live="polite">${esc(lbMessage||'Werte nach dem Import deiner Songliste laden. Bei fehlender Zuordnung kannst du eine Recording-MBID manuell ergänzen.')}</div></section>`;
+}
+const lbDelay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function lbRequest(path,token,body){
+ const wait=lbNextRequest-Date.now();if(wait>0)await lbDelay(wait);
+ if(lbRunning&&lbCancelled)throw Error('Abgebrochen');
+ lbNextRequest=Date.now()+1100;
+ const headers={Accept:'application/json',...(token?{Authorization:'Token '+token}:{}),...(body?{'Content-Type':'application/json'}:{})};
+ let response;
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+ try{response=await fetch('https://api.listenbrainz.org'+path,{method:body?'POST':'GET',headers,...(body?{body:JSON.stringify(body)}:{}),signal:controller.signal,cache:'no-store',credentials:'omit'})}
+ catch(e){throw Error('ListenBrainz nicht erreichbar. Prüfe Internetverbindung, Browser-Freigaben und ggf. HTTPS.')}
+ finally{clearTimeout(timer)}
+ if(response.status===401||response.status===403)throw Error('ListenBrainz-Token ungültig oder fehlt. Bitte kontrolliere ihn in den Einstellungen.');
+ if(response.status===429)throw Error('ListenBrainz-Limit erreicht. Bitte später erneut versuchen; bisherige Werte bleiben gespeichert.');
+ const remaining=response.headers?.get('X-RateLimit-Remaining'),reset=response.headers?.get('X-RateLimit-Reset-In');
+ if(remaining==='0'&&reset!==null&&reset!==undefined){const delay=Number(reset);if(Number.isFinite(delay)&&delay>=0)lbNextRequest=Math.max(lbNextRequest,Date.now()+(delay+1)*1000)}
+ if(!response.ok)throw Error('ListenBrainz meldet HTTP '+response.status+'. Bitte später wiederholen.');
+ try{return await response.json()}catch(e){throw Error('ListenBrainz hat keine gültigen JSON-Daten geliefert.')}
+}
+const lbMatchName=v=>String(v||'').normalize('NFD').toLowerCase().replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/[^\p{L}\p{N}]+/gu,'');
+async function lbLookup(t,token){
+ const d=await lbRequest('/1/metadata/lookup/?'+new URLSearchParams({artist_name:t.artist,recording_name:t.title}),token);
+ // Keine abweichende Aufnahme stillschweigend mit der falschen Hörerzahl bewerten.
+ if(!mbidValid(d?.recording_mbid)||lbMatchName(d.recording_name)!==lbMatchName(t.title)||lbMatchName(d.artist_credit_name)!==lbMatchName(t.artist))return null;
+ return d.recording_mbid.toLowerCase();
+}
+function lbStoreResult(t,entry){
+ t.lbListeners=Number.isSafeInteger(entry?.total_user_count)&&entry.total_user_count>=0?entry.total_user_count:null;
+ t.lbPlays=Number.isSafeInteger(entry?.total_listen_count)&&entry.total_listen_count>=0?entry.total_listen_count:null;
+ t.lbChecked=Date.now();
+}
+function cancelLbUpdate(){lbCancelled=true;lbSetMessage('Abbruch angefordert. Die laufende Anfrage wird noch beendet.')}
+async function lbUpdate(force=false){
+ if(lbRunning)return;
+ const token=lbToken,list=catalog.filter(t=>t.title&&t.artist&&(force||!t.lbChecked||Date.now()-t.lbChecked>LB_TTL));
+ const work=list.filter(t=>mbidValid(t.lbMbid)||token);
+ if(!list.length){lbSetMessage('Alle vollständigen Songdaten wurden in den letzten 30 Tagen geprüft.');return}
+ if(!work.length){lbSetMessage('Bitte zuerst einen kostenlosen ListenBrainz User Token eintragen oder Recording-MBIDs ergänzen.');return}
+ lbRunning=true;lbCancelled=false;lbSetMessage('Lade Hörerdaten …');if(page==='pool')renderPool();
+ let done=0,known=0,unmatched=0,failed='';
+ try{
+  for(let offset=0;offset<work.length&&!lbCancelled;offset+=20){
+   const group=work.slice(offset,offset+20),ready=[];
+   for(const t of group){
+    if(lbCancelled)break;
+    if(!catalog.includes(t))continue;
+    if(!mbidValid(t.lbMbid)){
+     lbSetMessage('Ordne Songs zu … '+done+' / '+work.length);
+     const id=await lbLookup(t,token);
+     if(!catalog.includes(t))continue;
+     if(!id){lbStoreResult(t,null);unmatched++;done++;save();continue}
+     t.lbMbid=id;save();
+    }
+    ready.push(t);
+   }
+   if(lbCancelled)break;
+   if(ready.length){
+    lbSetMessage('Lade Hörerdaten … '+done+' / '+work.length);
+    const ids=[...new Set(ready.map(t=>t.lbMbid.toLowerCase()))];
+    const data=await lbRequest('/1/popularity/recording',token,{recording_mbids:ids});
+    if(!Array.isArray(data))throw Error('ListenBrainz hat ein unerwartetes Antwortformat geliefert.');
+    const byId=new Map(data.map(x=>[String(x.recording_mbid).toLowerCase(),x]));
+    for(const t of ready){if(!catalog.includes(t))continue;lbStoreResult(t,byId.get(t.lbMbid.toLowerCase()));if(lbCount(t)!==null)known++;done++}
+    save();
+   }
+   lbSetMessage('Geprüft: '+done+' / '+work.length+' · '+known+' Hörerzahlen gefunden');
+  }
+ }catch(e){if(!lbCancelled)failed=e.message||'Unbekannter Fehler.'}
+ lbRunning=false;const skipped=list.length-work.length;
+ lbSetMessage((lbCancelled?'Abgebrochen. ':failed?failed+' ':'Fertig. ')+known+' Songs mit Hörerzahl, '+unmatched+' ohne eindeutige Zuordnung. '+(skipped?skipped+' ohne MBID/Token übersprungen. ':'')+'Geprüft: '+done+' / '+work.length+'.');
+ save();if(page==='pool')renderPool();else if(page==='setup')renderSetup();
+}
+function lbSongStatus(t){
+ const count=lbCount(t);
+ if(count!==null)return 'ListenBrainz: '+lbNumber(count)+' Hörer'+(lbPlayCount(t)!==null?' · '+lbNumber(lbPlayCount(t))+' Wiedergaben':'');
+ return t.lbChecked?'ListenBrainz: kein eindeutiger Wert':'ListenBrainz: noch nicht geprüft';
+}
+
+function setupChange(){cfg.from=Number($('#from').value);cfg.to=Number($('#to').value);cfg.names=$('#names').value;cfg.goal=Number($('#goal').value);cfg.requireYear=$('#requireYear').checked;const lf=$('#lastfm');if(lf)cfg.lastfmKey=lf.value.trim();const ml=$('#minl');if(ml)cfg.minListeners=+ml.value;const cid=$('#clientid');if(cid)cfg.clientId=cid.value.trim();save();$('#poolcount').textContent=poolCount()+' passende Songs';const dc=$('#difficulty-count');if(dc)dc.textContent=poolDifficultySummary();}
 function pickMode(m){setupChange();cfg.mode=m;save();renderSetup();if(m==='spotify'&&sp.refresh&&!spLists)spLoadLists()}
 function pickGenre(g){setupChange();if(g==='all')cfg.genres=[];else cfg.genres=cfg.genres.includes(g)?cfg.genres.filter(x=>x!==g):[...cfg.genres,g];save();renderSetup()}
 /* ---------- Spotify (PKCE, Wiedergabe über Spotify Connect) ---------- */
@@ -63,7 +181,7 @@ const SP_KEY='zeitklang_spotify';
 let sp={token:null,refresh:null,expires:0,list:null,listName:'',tracks:[],device:''};
 try{sp={...sp,...JSON.parse(localStorage.getItem(SP_KEY)||'{}')}}catch(e){}
 let spLists=null,spDevices=null,spLoaded=null,spPlaying=false,spMsg='';
-const spSave=()=>{try{localStorage.setItem(SP_KEY,JSON.stringify(sp))}catch(e){console.warn(e)}};
+const spSave=()=>{try{localStorage.setItem(SP_KEY,JSON.stringify({...sp,tracks:[],list:null,listName:''}))}catch(e){console.warn(e)}};
 const spRedirect=()=>location.origin+location.pathname;
 const spSecure=()=>location.protocol==='https:'||location.hostname==='127.0.0.1';
 const b64url=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -123,11 +241,47 @@ const spIsRandom=settings=>(settings.spSource||'random')==='random';
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const songKey=(title,artist)=>normalize(title.replace(/\s*(\(|\[| - ).*$/,''))+'|'+normalize(artist);
 let spBusy=null;
-async function lastfmListeners(key,artist,title){
- const r=await fetch('https://ws.audioscrobbler.com/2.0/?'+new URLSearchParams({method:'track.getInfo',api_key:key,artist,track:title.replace(/\s*(\(|\[| - ).*$/,''),autocorrect:1,format:'json'}));
- const d=await r.json();
- if(d.error&&d.error!==6)throw Error('Last.fm: '+d.message);
- return Number(d.track?.listeners||0);
+const spotifyListenerCache = new WeakMap();
+function spotifyTier(tracks, level) {
+ const ranked = tracks.filter(t => lbCount(t) !== null).sort((a,b) => lbCount(b)-lbCount(a));
+ if (!ranked.length) return [];
+ const hard = level === 'hard';
+ const edge = hard ? Math.floor(ranked.length/2) : Math.ceil(ranked.length*(level === 'easy' ? 0.2 : 0.5))-1;
+ const threshold = lbCount(ranked[edge]);
+ return ranked.filter(t => hard ? lbCount(t)<=threshold : lbCount(t)>=threshold);
+}
+async function rankSpotifySample(g, sample) {
+ if (!lbToken) throw Error('Bitte im Menü den ListenBrainz User Token eintragen.');
+ if (!spotifyListenerCache.has(g)) spotifyListenerCache.set(g,new Map());
+ const cache = spotifyListenerCache.get(g), pending = new Map();
+ for (const t of sample) {
+  if (g!==game) return [];
+  if (cache.has(t.uri)) continue;
+  spShow('ListenBrainz prüft '+(sample.indexOf(t)+1)+' von '+sample.length+' Songs …');
+  const id = await lbLookup(t,lbToken);
+  if (id) pending.set(t.uri,id);
+  else cache.set(t.uri,null);
+ }
+ if (pending.size && game===g) {
+  const ids = [...new Set(pending.values())];
+  const rows = await lbRequest('/1/popularity/recording',lbToken,{recording_mbids:ids});
+  if (!Array.isArray(rows)) throw Error('Ungültige Antwort von ListenBrainz.');
+  const counts = new Map(rows.map(r=>[r.recording_mbid,r.total_user_count]));
+  for (const [uri,id] of pending) cache.set(uri,counts.get(id)??null);
+ }
+ return spotifyTier(sample.map(t=>({...t,lbListeners:cache.get(t.uri)})),g.settings.difficulty);
+}
+async function rankedPlaylistSong(g) {
+ const tracks=spEligible(g.settings).filter(t=>!g.used.includes(t.id));
+ if (!tracks.length) {g.phase='exhausted';return null}
+ const sample=[];
+ while (tracks.length && sample.length<10) {
+  const i=Math.floor(Math.random()*tracks.length);
+  sample.push(tracks[i]);tracks[i]=tracks[tracks.length-1];tracks.pop();
+ }
+ const tier=await rankSpotifySample(g,sample);
+ if (!tier.length) throw Error('Keine Hörerzahlen in dieser Stichprobe. Erneut suchen oder Zufall wählen.');
+ return pick(tier);
 }
 async function spFindRandom(g){
  const s=g.settings;
@@ -141,33 +295,30 @@ async function spFindRandom(g){
   const d=await spApi('/search?'+new URLSearchParams({q:'genre:"'+SP_GENRES[genre]+'" year:'+year,type:'track',limit:10,offset}));
   let found=(d.tracks?.items||[]).filter(t=>t&&t.uri&&t.album&&(genre==='Filmmusik'||t.album.album_type!=='compilation')&&!/karaoke|tribute|made famous|cover version/i.test(t.name+' '+t.album.name+' '+t.artists[0].name)&&!g.used.includes(songKey(t.name,t.artists[0].name)));
   found.sort(()=>Math.random()-.5);
-  for(const t of found.slice(0,s.lastfmKey?4:1)){
-   const y=Number(String(t.album.release_date).slice(0,4));
-   if(y<+s.from||y>+s.to)continue;
-   if(s.lastfmKey&&await lastfmListeners(s.lastfmKey,t.artists[0].name,t.name)<+(s.minListeners||100000))continue;
-   return {id:songKey(t.name,t.artists[0].name),uri:t.uri,title:t.name,artist:t.artists.map(a=>a.name).join(', '),year:y,genre,url:t.external_urls?.spotify||''};
-  }
+  const candidates=found.map(t=>({id:songKey(t.name,t.artists[0].name),uri:t.uri,title:t.name,artist:t.artists.map(a=>a.name).join(', '),year:Number(String(t.album.release_date).slice(0,4)),genre,url:t.external_urls?.spotify||''})).filter(t=>t.year>=+s.from&&t.year<=+s.to);
+  if (!candidates.length) continue;
+  if ((s.difficulty||'random')==='random') return pick(candidates);
+  const tier=await rankSpotifySample(g,candidates.slice(0,10));
+  if (tier.length) return pick(tier);
+  throw Error('Keine Hörerzahlen in dieser Stichprobe. Erneut suchen oder Zufall wählen.');
  }
  throw Error('Kein passender Song gefunden. Erneut versuchen, Filter erweitern oder das Hörer-Limit senken.');
 }
 async function spDrawRandom(){
  const g=game;if(!g||spBusy===g)return;spBusy=g;const round=g.round;spShow('Suche Song …');
  try{
-  const t=await spFindRandom(g);
+  const t=spIsRandom(g.settings)?await spFindRandom(g):await rankedPlaylistSong(g);
   if(game===g&&g.round===round&&t){g.track=t;g.used.push(t.id);spMsg='';save()}
  }catch(e){if(game===g)spMsg=e.message}
  if(spBusy===g)spBusy=null;
- if(game===g&&page==='game'&&g.phase==='guess')renderGame();
-}
-function spRandomOptions(){
- return `<div><label for="lastfm">Last.fm API-Key (optional, für das Hörer-Limit)</label><input id="lastfm" value="${esc(cfg.lastfmKey||'')}" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="setupChange()"></div><div><label for="minl">Mindestens so viele Hörer auf Last.fm</label><select id="minl" onchange="setupChange()">${[50000,100000,250000,500000,1000000].map(n=>`<option value="${n}" ${+(cfg.minListeners||100000)===n?'selected':''}>${n.toLocaleString('de-DE')}</option>`).join('')}</select></div><p class="small">Ohne Key wird nur aus den ersten 30 Suchtreffern gezogen.</p>`;
+ if(game===g&&page==='game')renderGame();
 }
 function spSetSource(v){setupChange();cfg.spSource=v;save();renderSetup()}
 function spCard(){
  let body;
  if(!spSecure())body='<div class="notice warn">Öffne Zeitklang über https:// oder http://127.0.0.1. Als Datei vom Gerät geöffnet funktioniert die Anmeldung nicht.</div>';
  else body=`<div><label for="clientid">Client ID aus dem Spotify Dashboard</label><input id="clientid" value="${esc(cfg.clientId||'')}" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="setupChange()"></div><div class="notice">Redirect URI, genau so im Dashboard eintragen:<br><strong style="overflow-wrap:anywhere;user-select:all">${esc(spRedirect())}</strong></div>`+(!sp.refresh?button('Mit Spotify anmelden','spLogin()','primary'):`<div><label for="spsource">Songauswahl</label><select id="spsource" onchange="spSetSource(this.value)"><option value="random" ${spIsRandom(cfg)?'selected':''}>Zufall aus ganz Spotify</option><option value="list" ${spIsRandom(cfg)?'':'selected'}>Meine Playlist</option></select></div>${spIsRandom(cfg)?'':`<div><label for="splist">Playlist (eigene oder gemeinsame)</label><select id="splist" onchange="spPickList(this.value)"><option value="">${spLists?'Bitte wählen':'Wird geladen …'}</option>${(spLists||[]).map(l=>`<option value="${esc(l.id)}" ${l.id===sp.list?'selected':''}>${esc(l.name)}</option>`).join('')}</select></div>${sp.list?`<p class="small">${esc(sp.listName)}: ${spEligible(cfg).length} von ${sp.tracks.length} Songs im Jahresbereich</p>`:''}`}<div class="actions">${spIsRandom(cfg)?'':button('Playlists neu laden','spLoadLists()','compact')}</div>`);
- if(spSecure()&&sp.refresh){const cut=body.indexOf('<div><label for="spsource">');body=body.slice(cut)+`<details class="fold"><summary>Verbindung &amp; Keys</summary><div class="stack">${body.slice(0,cut)}${spIsRandom(cfg)?spRandomOptions():''}${button('Abmelden','spLogout()','compact')}</div></details>`}
+ if(spSecure()&&sp.refresh){const cut=body.indexOf('<div><label for="spsource">');body=body.slice(cut)+`<details class="fold"><summary>Verbindung &amp; Keys</summary><div class="stack">${body.slice(0,cut)}${button('Abmelden','spLogout()','compact')}</div></details>`}
  return `<section class="section"><h2>Spotify</h2><div class="stack">${body}</div><p id="sp-msg" class="feedback" role="alert">${esc(spMsg)}</p></section>`;
 }
 async function spLoadDevices(){
@@ -223,17 +374,20 @@ function renderSetup(){
  ${GENRES.map((g,i)=>`<button class="chip ${cfg.genres.includes(g)?'selected':''}" aria-pressed="${cfg.genres.includes(g)}" onclick="pickGenre(GENRES[${i}])">${esc(g)}</button>`).join('')}</div>
  <div class="spacer"></div></div><div class="split"><div><label for="from">Von Jahr</label><input id="from" type="number" inputmode="numeric" min="${MINYEAR}" max="${THISYEAR}" value="${esc(cfg.from)}" oninput="setupChange()"></div><div><label for="to">Bis Jahr</label><input id="to" type="number" inputmode="numeric" min="${MINYEAR}" max="${THISYEAR}" value="${esc(cfg.to)}" oninput="setupChange()"></div></div>
  <p class="small" style="margin-top:8px" id="poolcount" ${cfg.mode!=='pool'?'hidden':''}>${poolCount()} passende Songs</p></section>
+ ${cfg.mode==="pool"?lbDifficultyCard():cfg.mode==="spotify"?`<section class="section"><h2>Schwierigkeit</h2><select aria-label="Schwierigkeit" onchange="setDifficulty(this.value)">${Object.entries(LB_LEVELS).map(([v,n])=>`<option value="${v}" ${(cfg.difficulty||'random')===v?'selected':''}>${n}</option>`).join('')}</select>${(cfg.difficulty||'random')==='random'?'':`<p class="small">Je Ziehung bis zu zehn passende Spotify-Titel. Einfach verwendet die oberen 20 %, Normal die oberen 50 %, Schwer die unteren 50 % nach unterschiedlichen ListenBrainz-Hörern. Titel ohne Hörerzahl fallen aus der Wertung.</p><label for="sp-lb">ListenBrainz User Token</label><input id="sp-lb" type="password" autocomplete="off" value="${esc(lbToken)}" oninput="setLbToken(this.value)">`}</section>`:""}
  <details class="fold"><summary>Mitspieler &amp; Regeln</summary><section class="section"><label for="names">Namen, durch Kommas getrennt</label><input id="names" value="${esc(cfg.names)}" placeholder="Jan, Natalie" oninput="setupChange()"><div class="spacer"></div><label for="goal">Punkte zum Sieg</label><select id="goal" onchange="setupChange()">${[5,10,15,20,30,50].map(n=>`<option value="${n}" ${+cfg.goal===n?'selected':''}>${n} Punkte</option>`).join('')}</select>
  <div class="spacer"></div><div class="option-row"><input id="requireYear" type="checkbox" ${cfg.requireYear?'checked':''} onchange="setupChange()"><div><label for="requireYear">Jahr muss ebenfalls stimmen</label><p class="small">Optional als zusätzliche Bedingung für den ganzen Songpunkt, ohne eigene Jahreswertung.</p></div></div><p class="small" style="margin-top:9px">1 Punkt pro Song. Bei Gleichstand wird dieser Punkt auf die ausgewählten Spieler aufgeteilt.</p></section></details>
  <div id="setup-error" class="feedback" role="alert"></div><div class="sticky">${button(game?'Neues Spiel starten':'Spiel starten','startGame()','primary wide')}</div>`;
 }
 function startGame(){
  setupChange();let names=cfg.names.split(',').map(s=>s.trim()).filter(Boolean).slice(0,9);let err=$('#setup-error');if(!validYear(cfg.from)||!validYear(cfg.to)||cfg.from>cfg.to){err.textContent='Bitte einen gültigen Jahresbereich auswählen.';return}if(!names.length||names.length>8){err.textContent='Bitte 1 bis 8 Spielernamen eingeben.';return}if(cfg.mode==='pool'&&!poolCount()){err.textContent='Keine Songs entsprechen der Auswahl. Erweitere die Filter oder füge Songs zum Pool hinzu.';return}
+ if(cfg.mode==='pool'&&(cfg.difficulty||'random')!=='random'&&lbRunning){err.textContent='Bitte warte, bis die Hörerdaten geladen sind, oder brich den Ladevorgang ab.';return}if(cfg.mode==='pool'&&!poolCandidates(cfg).length){err.textContent='Keine Songs für diese Schwierigkeitsstufe. Lade Hörerdaten im Songpool oder wähle Zufall.';return}
+ if(cfg.mode==='spotify'&&(cfg.difficulty||'random')!=='random'&&!lbToken){err.textContent='Bitte ListenBrainz User Token eintragen oder Zufall wählen.';return}
  if(cfg.mode==='spotify'&&(!sp.refresh||(!spIsRandom(cfg)&&!spEligible(cfg).length))){err.textContent='Bitte bei Spotify anmelden und eine Playlist mit Songs im Jahresbereich wählen.';return}
  const begin=()=>{closeModal();stopAudio();spPause();spLoaded=null;oldGame=false;game={kind:'party',settings:{...cfg,genres:[...cfg.genres]},players:names.map(name=>({name,units:0})),round:1,used:[],phase:'guess',track:null,selected:[],winners:[],history:[]};draw();page='game';save();render();};
  spMsg='';if(game)showModal('<h2>Neues Spiel starten?</h2><p class="muted">Das laufende Spiel wird beendet.</p><div class="row" style="margin-top:16px">'+button('Abbrechen','closeModal()')+'<button class="btn primary" id="confirm-new">Neu starten</button></div>'),$('#confirm-new').onclick=begin;else begin();
 }
-function draw(){game.track=null;game.hint=false;if(game.settings.mode==='spotify'){if(spIsRandom(game.settings)){setTimeout(spDrawRandom);return}const e=spEligible(game.settings).filter(t=>!game.used.includes(t.id));if(!e.length){game.phase='exhausted';return}game.track={...e[Math.floor(Math.random()*e.length)]};game.used.push(game.track.id);return}if(game.settings.mode==='pool'){let eligible=catalog.filter(t=>genFilter(t,game.settings)&&!game.used.includes(t.id));if(!eligible.length){game.phase='exhausted';return}const t=eligible[Math.floor(Math.random()*eligible.length)];game.track={...t};game.used.push(t.id)}}
+function draw(){game.track=null;game.hint=false;if(game.settings.mode==='spotify'){if(spIsRandom(game.settings)||(game.settings.difficulty||'random')!=='random'){setTimeout(spDrawRandom);return}const e=spEligible(game.settings).filter(t=>!game.used.includes(t.id));if(!e.length){game.phase='exhausted';return}game.track={...e[Math.floor(Math.random()*e.length)]};game.used.push(game.track.id);return}if(game.settings.mode==='pool'){let eligible=poolCandidates(game.settings).filter(t=>!game.used.includes(t.id));if(!eligible.length){game.phase='exhausted';return}const t=eligible[Math.floor(Math.random()*eligible.length)];game.track={...t};game.used.push(t.id)}}
 function count(p){return p.units||0}
 function nextRound(){spMsg='';stopAudio();spPause();closeModal();game.round++;game.phase='guess';game.selected=[];draw();save();render();}
 function skipRound(){if(!game||game.phase!=='guess')return;showModal('<h2>Diesen Song überspringen?</h2><p class="muted">Der Song wird nicht gewertet.</p><div class="row" style="margin-top:15px">'+button('Abbrechen','closeModal()')+button('Überspringen','performSkip()','primary')+'</div>')}
@@ -263,6 +417,21 @@ function commitResult(){
  if(max>=game.settings.goal*POINT){game.winners=game.players.map((p,i)=>count(p)===max?i:-1).filter(i=>i>=0);game.phase='won';save();renderGame()}
  else nextRound()
 }
+// Das Suchgenre steht bereits im gezogenen Track; bei Playlist-Tracks
+// ist 'Spotify' nur ein Quellen-Platzhalter und kein musikalisches Genre.
+function songGenreInfo(t,s){
+ const value=typeof t?.genre==='string'?t.genre.trim():'';
+ if(value&&normalize(value)!=='spotify'){
+  return {label:s.mode==='spotify'&&spIsRandom(s)?'Suchgenre':'Genre',value,known:true};
+ }
+ if(s.mode==='host'&&s.genres?.length===1)return {label:'Genre-Vorgabe',value:s.genres[0],known:true};
+ if(s.mode==='spotify'&&!t)return {label:'Genre',value:'Noch nicht verfügbar',known:false};
+ return {label:'Genre',value:'Unbekannt',known:false};
+}
+function songGenreBadge(t,s){
+ const info=songGenreInfo(t,s);
+ return `<div class="song-genre ${info.known?'':'unknown'}" aria-live="polite"><span class="genre-label">${esc(info.label)}:</span><strong>${esc(info.value)}</strong></div>`;
+}
 function renderGame(){
  if(!game){go('setup');return}
  if(game.phase==='won'){renderWin();return}
@@ -272,7 +441,7 @@ function renderGame(){
  if(game.phase==='exhausted'){html+=`<section class="section"><h2>Songpool aufgebraucht</h2><p class="muted">Alle passenden Songs wurden bereits gezogen. Füge weitere passende Songs hinzu oder beende das Spiel.</p><div class="row" style="margin-top:12px">${s.mode==='spotify'?button('Zum Menü',"go('setup')"):button('Songpool öffnen',"go('pool')")}${button('Weiterziehen','retryPool()','primary')}</div><div class="spacer"></div>${button('Spiel beenden','endEarly()','wide')}</section>`;view.innerHTML=html;return}
  if(game.phase==='result'){
  let n=game.selected.length,units=share(),willWin=game.selected.some(i=>count(game.players[i])+units>=s.goal*POINT);
- let reveal=t?`<section class="song-reveal"><div class="small" style="margin-top:0">Auflösung</div><div class="songname">${esc(t.title)}</div><div class="artistname">${esc(t.artist)}</div><div class="small">${esc(t.year)} · ${esc(t.genre)}</div>${t.url?`<a class="btn compact" style="margin-top:10px" target="_blank" rel="noopener" href="${esc(t.url)}">In Spotify öffnen</a>`:''}</section>`:`<section class="song-reveal"><h2>Song auflösen</h2><p class="muted">Prüft Titel, Interpret${s.requireYear?' und Erscheinungsjahr':''} im externen Musikplayer. Wählt dann aus, wer richtig geraten hat.</p></section>`;
+ let reveal=t?`<section class="song-reveal"><div class="small" style="margin-top:0">Auflösung</div><div class="songname">${esc(t.title)}</div><div class="artistname">${esc(t.artist)}</div><div class="small">${esc(t.year)} · ${esc(songGenreInfo(t,s).label)}: ${esc(songGenreInfo(t,s).value)}</div>${s.mode==="pool"||lbCount(t)!==null?`<div class="small">${esc(lbSongStatus(t))}</div>`:""}${t.url?`<a class="btn compact" style="margin-top:10px" target="_blank" rel="noopener" href="${esc(t.url)}">In Spotify öffnen</a>`:''}</section>`:`<section class="song-reveal"><h2>Song auflösen</h2><p class="muted">Prüft Titel, Interpret${s.requireYear?' und Erscheinungsjahr':''} im externen Musikplayer. Wählt dann aus, wer richtig geraten hat.</p></section>`;
  html+=reveal+`<section class="section"><h2>Wer hat den Song erraten?</h2><p class="small">Wähle eine oder mehrere Personen. Bei mehreren richtigen Personen wird der eine Punkt gleichmäßig geteilt.</p><div class="winner-grid">${game.players.map((p,i)=>{let selected=game.selected.includes(i);return `<button type="button" class="winner-choice ${selected?'selected':''}" aria-pressed="${selected}" onclick="selectWinner(${i})"><span class="person-name">${esc(p.name)}</span>${selected?`<span class="person-score">+${fmt(units)} P</span>`:`<span class="pick-indicator" aria-hidden="true">+</span>`}</button>`}).join('')}</div>
  <div class="allocation"><div><strong>${n===0?'Keine Punkte':n===1?'1 Punkt':fmt(units)+' P pro Person'}</strong><p class="small">${n===0?'Niemand ausgewählt':n===1?'Voller Songpunkt':n+' Personen teilen 1 Punkt (je 1/'+n+').'}</p></div>${n?button('Auswahl löschen','clearWinners()','compact'):''}</div></section>
  <div class="sticky">${button(willWin?'Punkte übernehmen &amp; Ergebnis':n?'Punkte übernehmen · Nächster Song':'Niemand · Nächster Song','commitResult()','primary wide')}</div>`;
@@ -285,7 +454,7 @@ function renderGame(){
  else if(local)player=big('toggleAudio()',currentAudio===t.id&&!audio.paused)+tip+'<p id="playError" class="feedback"></p>';
  else if(s.mode==='pool')player=`<div class="row">${button('Songinfo für Spielleitung','showTrack()','primary wide')}</div><div class="spacer"></div>${tip}`;
  else player='<p class="muted">Die Spielleitung spielt den Song ab.</p>';
- html=`<div class="turn"><h1>Song ${game.round}</h1><span class="roundtag">Ziel: ${s.goal} P</span></div>${scores}<section class="musicpanel">${player}<div class="spacer"></div>${button('Überspringen','skipRound()','compact')}</section>
+ html=`<div class="turn"><h1>Song ${game.round}</h1><span class="roundtag">Ziel: ${s.goal} P</span></div>${scores}<section class="musicpanel">${sm?'<p class="small">Wiedergabe über Spotify Connect</p>':''}${songGenreBadge(t,s)}${s.mode==="pool"?`<p class="small" style="margin-bottom:8px">Schwierigkeit: ${esc(LB_LEVELS[s.difficulty||"random"]||"Zufall")}</p>`:""}${player}<div class="spacer"></div>${button('Überspringen','skipRound()','compact')}</section>
  <div class="sticky">${button('Song auflösen','revealSong()','primary wide',sm&&!t?'disabled':'')}</div>`;view.innerHTML=html;
 }
 function showHint(){game.hint=true;save();renderGame()}
@@ -301,14 +470,15 @@ function renderPool(){
  const matched=catalog.filter(t=>genFilter(t)).length;
  view.innerHTML=`<div class="turn"><div><h1>Songpool</h1><p class="small">${catalog.length} Songs · ${matched} passend zu deinen Filtern</p></div>${button('+ Song','editSong()','primary compact')}</div>
  <section class="section"><h2>Eigene Musik hinzufügen</h2><div class="stack"><label class="btn filelabel"><input type="file" id="audioFiles" multiple accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac,.opus">Audiodateien auswählen</label><p class="small">Benennung für automatische Zuordnung: <strong>1998 - Rock - Interpret - Titel.mp3</strong>. Sonst ergänzt du die Daten manuell. Bereits bekannte Dateinamen werden wieder verbunden.</p><label class="btn filelabel"><input type="file" id="csvFiles" accept=".csv,.tsv,.txt,text/csv,text/plain">CSV-Songliste importieren</label>${button('Liste als Text einfügen','pasteCSV()','compact')}${button('Songliste exportieren','exportCSV()','compact',catalog.length?'':'disabled')}</div><div id="pool-status" class="small" aria-live="polite" style="margin-top:10px"></div></section>
- <section class="section"><div class="row between topline"><h2 style="margin:0">Songs</h2>${catalog.length?button('Alle löschen','confirmClear()','danger compact'):''}</div>${catalog.length?catalog.map(t=>`<div class="catalog-item"><div class="meta"><strong>${esc(t.title||'Ohne Titel')}</strong><span class="small">${esc(t.artist||'Interpret fehlt')} · ${validYear(t.year)?esc(t.year):'Jahr fehlt'} · ${esc(t.genre||'Genre fehlt')}</span><div class="audio-dot ${hasAudio(t)?'':'missing'}">${hasAudio(t)?'● Audio bereit':t.filename?'○ Datei nicht geladen':'○ Manuelle Wiedergabe'}</div></div><div class="actions">${button('Bearbeiten',"editSong('"+esc(t.id)+"')",'compact')}${button('×',"deleteSong('"+esc(t.id)+"')",'compact danger','aria-label="Song löschen"')}</div></div>`).join(''):'<p class="empty">Noch keine Songs vorhanden. Füge eine Liste, eine Audiodatei oder einen Song hinzu.</p>'}</section>
+ ${lbPanel()}
+ <section class="section"><div class="row between topline"><h2 style="margin:0">Songs</h2>${catalog.length?button('Alle löschen','confirmClear()','danger compact'):''}</div>${catalog.length?catalog.map(t=>`<div class="catalog-item"><div class="meta"><strong>${esc(t.title||'Ohne Titel')}</strong><span class="small">${esc(t.artist||'Interpret fehlt')} · ${validYear(t.year)?esc(t.year):'Jahr fehlt'} · ${esc(t.genre||'Genre fehlt')}</span><div class="audio-dot ${hasAudio(t)?'':'missing'}">${hasAudio(t)?'● Audio bereit':t.filename?'○ Datei nicht geladen':'○ Manuelle Wiedergabe'}</div><div class="lb-song-stat ${lbCount(t)===null?'unknown':''}">${esc(lbSongStatus(t))}</div></div><div class="actions">${button('Bearbeiten',"editSong('"+esc(t.id)+"')",'compact')}${button('×',"deleteSong('"+esc(t.id)+"')",'compact danger','aria-label="Song löschen"')}</div></div>`).join(''):'<p class="empty">Noch keine Songs vorhanden. Füge eine Liste, eine Audiodatei oder einen Song hinzu.</p>'}</section>
  <div class="notice">Songdaten bleiben lokal gespeichert. Audiodateien bleiben nur bis zum Schließen oder Neuladen der Seite verbunden. Sie werden nicht hochgeladen.</div><div class="spacer"></div>${button(game?'Zurück zum Spiel':'Zurück zur Spielauswahl',game?"go('game')":"go('setup')",'wide')}`;
  $('#audioFiles').onchange=e=>importAudio([...e.target.files]);$('#csvFiles').onchange=async e=>{try{const f=e.target.files[0];if(f)importCSV(await f.text())}catch(err){$('#pool-status').textContent='Datei konnte nicht gelesen werden.'}};
 }
 function editSong(id){
  let t=catalog.find(x=>x.id===id)||{id:uid(),title:'',artist:'',year:'',genre:'',filename:''}, existent=!!id;
- showModal(`<h2>${existent?'Song bearbeiten':'Song hinzufügen'}</h2><form id="songform" class="form-grid"><div><label for="stitle">Titel</label><input id="stitle" required value="${esc(t.title)}"></div><div><label for="sartist">Interpret</label><input id="sartist" required value="${esc(t.artist)}"></div><div class="split"><div><label for="syear">Jahr</label><input id="syear" required type="number" min="${MINYEAR}" max="${THISYEAR}" value="${esc(t.year)}"></div><div><label for="sgenre">Genre</label><select id="sgenre" required><option value="">Wählen</option>${GENRES.map(g=>`<option ${g===t.genre?'selected':''}>${esc(g)}</option>`).join('')}${t.genre&&!GENRES.includes(t.genre)?`<option selected>${esc(t.genre)}</option>`:''}</select></div></div><div><label for="sfile">Audiodatei (Dateiname, optional)</label><input id="sfile" value="${esc(t.filename)}" placeholder="Song.mp3"></div><div class="row">${button('Abbrechen','closeModal()')}<button class="btn primary" type="submit">Speichern</button></div></form>`);
- $('#songform').onsubmit=e=>{e.preventDefault();let obj={id:t.id,title:$('#stitle').value.trim(),artist:$('#sartist').value.trim(),year:Number($('#syear').value),genre:$('#sgenre').value,filename:$('#sfile').value.trim()};if(!obj.title||!obj.artist||!validYear(obj.year)||!obj.genre)return;catalog=existent?catalog.map(x=>x.id===id?obj:x):[...catalog,obj];save();closeModal();renderPool()}
+ showModal(`<h2>${existent?'Song bearbeiten':'Song hinzufügen'}</h2><form id="songform" class="form-grid"><div><label for="stitle">Titel</label><input id="stitle" required value="${esc(t.title)}"></div><div><label for="sartist">Interpret</label><input id="sartist" required value="${esc(t.artist)}"></div><div class="split"><div><label for="syear">Jahr</label><input id="syear" required type="number" min="${MINYEAR}" max="${THISYEAR}" value="${esc(t.year)}"></div><div><label for="sgenre">Genre</label><select id="sgenre" required><option value="">Wählen</option>${GENRES.map(g=>`<option ${g===t.genre?'selected':''}>${esc(g)}</option>`).join('')}${t.genre&&!GENRES.includes(t.genre)?`<option selected>${esc(t.genre)}</option>`:''}</select></div></div><div><label for="sfile">Audiodatei (Dateiname, optional)</label><input id="sfile" value="${esc(t.filename)}" placeholder="Song.mp3"></div><div><label for="smbid">MusicBrainz Recording-MBID (optional)</label><input id="smbid" value="${esc(t.lbMbid||'')}" pattern="[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" spellcheck="false"><p class="small">Wenn die automatische Zuordnung fehlschlägt, gib die ID der richtigen Aufnahme ein.</p></div><div class="row">${button('Abbrechen','closeModal()')}<button class="btn primary" type="submit">Speichern</button></div></form>`);
+ $('#songform').onsubmit=e=>{e.preventDefault();let obj={id:t.id,title:$('#stitle').value.trim(),artist:$('#sartist').value.trim(),year:Number($('#syear').value),genre:$('#sgenre').value,filename:$('#sfile').value.trim()};if(!obj.title||!obj.artist||!validYear(obj.year)||!obj.genre)return;const mbid=$('#smbid').value.trim().toLowerCase(),sameSong=normalize(t.title)===normalize(obj.title)&&normalize(t.artist)===normalize(obj.artist);if(mbidValid(mbid)&&(sameSong||mbid!==(t.lbMbid||'')))obj.lbMbid=mbid;if(sameSong&&(t.lbMbid||'')===(obj.lbMbid||'')){obj.lbChecked=t.lbChecked;obj.lbListeners=t.lbListeners;obj.lbPlays=t.lbPlays}catalog=existent?catalog.map(x=>x.id===id?obj:x):[...catalog,obj];save();closeModal();renderPool()}
 }
 function deleteSong(id){showModal('<h2>Song löschen?</h2><p class="small">Der Eintrag wird aus deinem Songpool entfernt.</p><div class="row" style="margin-top:12px">'+button('Abbrechen','closeModal()')+'<button class="btn danger" id="delete-confirm">Löschen</button></div>');$('#delete-confirm').onclick=()=>{catalog=catalog.filter(x=>x.id!==id);save();closeModal();renderPool()}}
 function confirmClear(){showModal('<h2>Songpool leeren?</h2><p class="small">Alle gespeicherten Songdaten werden entfernt.</p><div class="row" style="margin-top:12px">'+button('Abbrechen','closeModal()')+'<button class="btn danger" id="erase">Alle löschen</button></div>');$('#erase').onclick=()=>{catalog=[];files.clear();save();closeModal();renderPool()}}
@@ -320,11 +490,11 @@ function importAudio(fs){let added=0, linked=0;for(let f of fs){let key=normaliz
 function parseCSV(input){let str=input.replace(/^\uFEFF/,'').trim(),first=str.split(/\r?\n/)[0]||'',delim=first.includes(';')?';':first.includes('\t')?'\t':',';let rows=[],row=[],cell='',quoted=false;
  for(let i=0;i<str.length;i++){let c=str[i];if(c==='"'){if(quoted&&str[i+1]==='"'){cell+='"';i++}else quoted=!quoted}else if(!quoted&&c===delim){row.push(cell.trim());cell=''}else if(!quoted&&(c==='\n'||c==='\r')){if(c==='\r'&&str[i+1]==='\n')i++;row.push(cell.trim());if(row.some(Boolean))rows.push(row);row=[];cell=''}else cell+=c}
  if(quoted)throw new Error('Nicht geschlossenes Anführungszeichen in der CSV.');row.push(cell.trim());if(row.some(Boolean))rows.push(row);return rows;}
-function importCSV(text){let n=0,skipped=0;try{let rows=parseCSV(text);if(!rows.length)throw Error('Die Liste ist leer.');let h=rows[0].map(normalize),idx={title:h.findIndex(x=>['titel','title','song','track','track name'].includes(x)),artist:h.findIndex(x=>['interpret','artist','artist name','künstler'].includes(x)),year:h.findIndex(x=>['jahr','year','erscheinungsjahr'].includes(x)),genre:h.findIndex(x=>['genre','genres'].includes(x)),file:h.findIndex(x=>['datei','filename','file','dateiname'].includes(x))};
- if([idx.title,idx.artist,idx.year,idx.genre].includes(-1))throw Error('Die Kopfzeile muss Titel;Interpret;Jahr;Genre enthalten.');for(let r of rows.slice(1)){let t={id:uid(),title:r[idx.title]||'',artist:r[idx.artist]||'',year:Number(r[idx.year]),genre:canonGenre(r[idx.genre]),filename:idx.file>=0?r[idx.file]||'':''};if(!t.title||!t.artist||!validYear(t.year)||!r[idx.genre]||catalog.some(x=>same(x,t))){skipped++;continue}catalog.push(t);n++}save();closeModal();renderPool();$('#pool-status').textContent=n+' Songs importiert, '+skipped+' ungültige oder doppelte Zeilen übersprungen.';}catch(e){let out=$('#csverr')||$('#pool-status');out.textContent=e.message;}}
+function importCSV(text){let n=0,skipped=0;try{let rows=parseCSV(text);if(!rows.length)throw Error('Die Liste ist leer.');let h=rows[0].map(normalize),idx={title:h.findIndex(x=>['titel','title','song','track','track name'].includes(x)),artist:h.findIndex(x=>['interpret','artist','artist name','künstler'].includes(x)),year:h.findIndex(x=>['jahr','year','erscheinungsjahr'].includes(x)),genre:h.findIndex(x=>['genre','genres'].includes(x)),file:h.findIndex(x=>['datei','filename','file','dateiname'].includes(x)),mbid:h.findIndex(x=>['mbid','recording_mbid'].includes(x)),listeners:h.findIndex(x=>['listenbrainz_hörer','listenbrainz_listeners','lb_listeners'].includes(x)),plays:h.findIndex(x=>['listenbrainz_wiedergaben','listenbrainz_plays','lb_plays'].includes(x)),checked:h.findIndex(x=>['listenbrainz_geprüft','lb_checked'].includes(x))};
+ if([idx.title,idx.artist,idx.year,idx.genre].includes(-1))throw Error('Die Kopfzeile muss Titel;Interpret;Jahr;Genre enthalten.');for(let r of rows.slice(1)){let t={id:uid(),title:r[idx.title]||'',artist:r[idx.artist]||'',year:Number(r[idx.year]),genre:canonGenre(r[idx.genre]),filename:idx.file>=0?r[idx.file]||'':''};if(!t.title||!t.artist||!validYear(t.year)||!r[idx.genre]||catalog.some(x=>same(x,t))){skipped++;continue}if(idx.mbid>=0&&mbidValid(r[idx.mbid]))t.lbMbid=r[idx.mbid].toLowerCase();if(t.lbMbid){for(const [field,i] of [['lbListeners',idx.listeners],['lbPlays',idx.plays]]){if(i>=0&&/^\d+$/.test(r[i]||'')&&Number.isSafeInteger(Number(r[i])))t[field]=Number(r[i])}if(idx.checked>=0&&/^\d+$/.test(r[idx.checked]||'')){const when=Number(r[idx.checked]);if(when>0&&when<=Date.now())t.lbChecked=when}}catalog.push(t);n++}save();closeModal();renderPool();$('#pool-status').textContent=n+' Songs importiert, '+skipped+' ungültige oder doppelte Zeilen übersprungen.';}catch(e){let out=$('#csverr')||$('#pool-status');out.textContent=e.message;}}
 function pasteCSV(){showModal(`<h2>Songliste einfügen</h2><p class="small" style="margin-bottom:10px">Eine Zeile pro Song. Die Datei-Spalte ist optional; Genre und Jahr werden zum Filtern verwendet.</p><textarea id="csvtext" rows="7" placeholder="Titel;Interpret;Jahr;Genre;Datei&#10;Beispieltitel;Beispielband;1998;Rock;Song.mp3"></textarea><p class="feedback" id="csverr"></p><div class="row" style="margin-top:10px">${button('Abbrechen','closeModal()')}${button('Importieren',"importCSV(document.querySelector('#csvtext').value)",'primary')}</div>`)}
-function exportCSV(){const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';let text='\uFEFFTitel;Interpret;Jahr;Genre;Datei\n'+catalog.map(t=>[t.title,t.artist,t.year,t.genre,t.filename].map(quote).join(';')).join('\n');let url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));let a=document.createElement('a');a.href=url;a.download='Zeitklang-Songpool.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
-function renderHelp(){view.innerHTML=`<h1 style="margin:10px 0 16px">So funktioniert's</h1><section class="section"><h2>Spielregeln</h2><ol class="help-list"><li>Wähle Genres, Jahresbereich und Mitspieler.</li><li>Alle raten gleichzeitig und sprechen ihre Antworten laut aus. Es gibt keine Eingabefelder für Antworten.</li><li>Tippe auf „Song auflösen“. Die Songdaten werden im Zufallsmodus angezeigt; in der Spielleitung prüft ihr sie im externen Player.</li><li>Wähle, wer den Song erkannt hat. Ein Song bringt insgesamt genau 1 Punkt, unabhängig davon, wie viele Details richtig waren. Wähle mehrere Mitspieler aus, wenn sie gleichzeitig richtig geraten haben. Der Punkt wird gleichmäßig geteilt.</li><li>Wenn aktiviert, gehört das genaue Jahr zusätzlich zur richtigen Lösung. Es gibt keinen gesonderten Jahrespunkt.</li><li>Übernimm die Punkte und spielt den nächsten Song. Wer zuerst das eingestellte Punkteziel erreicht, gewinnt. Bei gleichem Höchststand gibt es einen gemeinsamen Sieg.</li></ol></section><section class="section"><h2>Spielleitung & externer Player</h2><p class="muted">Die Spielleitung sucht passende Titel selbst aus, spielt sie in einem separaten Musikplayer und prüft für die Auflösung Titel, Interpret und ggf. Jahr im externen Player. In Zeitklang müsst ihr nur auswählen, wer richtig geraten hat. Ideal ist ein zweites Handy, damit die Ratenden die Songinformationen nicht sehen.</p></section><section class="section"><h2>Spotify-Modus</h2><p class="muted">Benötigt Premium und eine eigene Client ID. Songs kommen zufällig aus ganz Spotify (nach Genre und Jahr) oder aus einer eigenen Playlist. Das Hörer-Limit nutzt Last.fm. Das Jahr stammt vom Album in Spotify und kann bei Remasters und Samplern falsch sein. Nur privat nutzen: Spotifys Entwicklerrichtlinien verbieten Spiele und Quizze.</p></section><section class="section"><h2>Zufallsmodus</h2><p class="muted">Importiere eine eigene Songliste oder Audiodateien in den Songpool. Zeitklang zieht zufällig und ohne Wiederholung aus den Songs, die zu deinen Genres und Jahren passen.</p><details class="helpdetails"><summary>CSV-Format</summary><p class="small">Kopfzeile: Titel;Interpret;Jahr;Genre;Datei. Die letzte Spalte ist optional. Bei Musikdateien muss der Dateiname exakt der importierten Audiodatei entsprechen. Analoge englische Spaltennamen werden akzeptiert.</p></details><details class="helpdetails"><summary>Lokale Audio-Dateien</summary><p class="small">Nutze eigene oder zur Wiedergabe berechtigte Dateien. Für schnelles Eintragen verwende das Dateinamenmuster „1998 - Rock - Interpret - Titel.mp3“. Nicht vollständig benannte Dateien müssen im Songpool bearbeitet werden. Die App lädt keine Musik aus dem Internet. Je nach Browser werden MP3, AAC, WAV, OGG und weitere Formate unterstützt.</p></details><details class="helpdetails"><summary>Daten & Fortschritt</summary><p class="small">Die App speichert Einstellungen, Metadaten und Spielstand im lokalen Browserspeicher, sofern verfügbar. Audiodateien werden nicht dauerhaft gespeichert und müssen nach einem Neuladen erneut ausgewählt werden. Mit dem CSV-Export kannst du deine Songliste sichern. Es gibt keine Online-Synchronisierung.</p></details></section>${button('Zurück zum Start',"go('setup')",'primary wide')}`;}
+function exportCSV(){const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';let text='\uFEFFTitel;Interpret;Jahr;Genre;Datei;MBID;ListenBrainz_Hörer;ListenBrainz_Wiedergaben;ListenBrainz_geprüft\n'+catalog.map(t=>[t.title,t.artist,t.year,t.genre,t.filename,t.lbMbid,lbCount(t),lbPlayCount(t),t.lbChecked].map(quote).join(';')).join('\n');let url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));let a=document.createElement('a');a.href=url;a.download='Zeitklang-Songpool.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
+function renderHelp(){view.innerHTML=`<h1 style="margin:10px 0 16px">So funktioniert's</h1><section class="section"><h2>Spielregeln</h2><ol class="help-list"><li>Wähle Genres, Jahresbereich und Mitspieler.</li><li>Alle raten gleichzeitig und sprechen ihre Antworten laut aus. Es gibt keine Eingabefelder für Antworten.</li><li>Tippe auf „Song auflösen“. Die Songdaten werden im Zufallsmodus angezeigt; in der Spielleitung prüft ihr sie im externen Player.</li><li>Wähle, wer den Song erkannt hat. Ein Song bringt insgesamt genau 1 Punkt, unabhängig davon, wie viele Details richtig waren. Wähle mehrere Mitspieler aus, wenn sie gleichzeitig richtig geraten haben. Der Punkt wird gleichmäßig geteilt.</li><li>Wenn aktiviert, gehört das genaue Jahr zusätzlich zur richtigen Lösung. Es gibt keinen gesonderten Jahrespunkt.</li><li>Übernimm die Punkte und spielt den nächsten Song. Wer zuerst das eingestellte Punkteziel erreicht, gewinnt. Bei gleichem Höchststand gibt es einen gemeinsamen Sieg.</li></ol></section><section class="section"><h2>Spielleitung & externer Player</h2><p class="muted">Die Spielleitung sucht passende Titel selbst aus, spielt sie in einem separaten Musikplayer und prüft für die Auflösung Titel, Interpret und ggf. Jahr im externen Player. In Zeitklang müsst ihr nur auswählen, wer richtig geraten hat. Ideal ist ein zweites Handy, damit die Ratenden die Songinformationen nicht sehen.</p></section><section class="section"><h2>Spotify-Modus</h2><p class="muted">Benötigt Premium und eine eigene Client ID. Songs kommen zufällig aus ganz Spotify (nach Genre und Jahr) oder aus einer eigenen Playlist. Die Schwierigkeit nutzt ListenBrainz-Hörerzahlen einer Stichprobe. Das Jahr stammt vom Album in Spotify und kann bei Remasters und Samplern falsch sein. Für die private Nutzung im genehmigten Umfang.</p></section><section class="section"><h2>Zufallsmodus</h2><p class="muted">Importiere eine eigene Songliste oder Audiodateien in den Songpool. Zeitklang zieht zufällig und ohne Wiederholung aus den Songs, die zu deinen Genres und Jahren passen.</p><details class="helpdetails"><summary>ListenBrainz und Schwierigkeit</summary><p class="small">Im eigenen Songpool kannst du Hörerdaten mit deinem kostenlosen ListenBrainz-Token laden. Einfach: obere 20 %, Normal: obere 50 %, Schwer: untere 50 %, jeweils nach Genre innerhalb des Jahresfilters. Gleichstände an der Grenze bleiben eingeschlossen, daher können die Anteile abweichen. Zufall schließt auch Songs ohne Werte ein. Die Aufnahme-Zuordnung kann fehlschlagen; dann kannst du die korrekte MusicBrainz Recording-MBID ergänzen. Die öffentliche Hörerzahl ist ein Näherungswert, keine weltweite Statistik. Spotify vergleicht bis zu zehn Kandidaten je Ziehung.</p></details><details class="helpdetails"><summary>CSV-Format</summary><p class="small">Kopfzeile: Titel;Interpret;Jahr;Genre;Datei. Die letzte Spalte ist optional. Bei Musikdateien muss der Dateiname exakt der importierten Audiodatei entsprechen. Analoge englische Spaltennamen werden akzeptiert.</p></details><details class="helpdetails"><summary>Lokale Audio-Dateien</summary><p class="small">Nutze eigene oder zur Wiedergabe berechtigte Dateien. Für schnelles Eintragen verwende das Dateinamenmuster „1998 - Rock - Interpret - Titel.mp3“. Nicht vollständig benannte Dateien müssen im Songpool bearbeitet werden. Die App lädt keine Musik aus dem Internet. Je nach Browser werden MP3, AAC, WAV, OGG und weitere Formate unterstützt.</p></details><details class="helpdetails"><summary>Daten & Fortschritt</summary><p class="small">Die App speichert Einstellungen, Metadaten und Spielstand im lokalen Browserspeicher, sofern verfügbar. Audiodateien werden nicht dauerhaft gespeichert und müssen nach einem Neuladen erneut ausgewählt werden. Mit dem CSV-Export kannst du deine Songliste sichern. Es gibt keine Online-Synchronisierung.</p></details></section>${button('Zurück zum Start',"go('setup')",'primary wide')}`;}
 render();
 spInit();
 </script>
