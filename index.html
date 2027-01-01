@@ -11,6 +11,10 @@
 @media(min-width:650px){.app{padding-left:25px;padding-right:25px}.hero{padding:32px}.vinyl{right:15px;top:-47px;width:295px}.dialog-backdrop{align-items:center}.section{padding:20px}.timeline{max-width:520px;margin-left:auto;margin-right:auto}}@media(max-width:375px){.app{padding-left:12px;padding-right:12px}.nav{gap:0}.nav button{padding:8px}.hero{padding:20px 15px}.vinyl{right:-70px}.choice{padding:10px}.btn{padding:10px 12px}.chip{padding:8px 10px}.section{padding:14px}}
 .question-fields{display:grid;gap:14px}.question-fields input{min-height:50px}.answer-key{display:grid;gap:10px;margin:5px 0}.answer-row{padding:12px 13px;border:1px solid var(--line);border-radius:13px;background:#151e2b;display:grid;gap:8px}.answer-row.correct{border-color:#528c78;background:#19352e}.answer-row.missed{border-color:#65424e;background:#2c232e}.answer-row .given{font-size:13px;color:var(--muted);overflow-wrap:anywhere}.answer-row strong{font-size:17px;overflow-wrap:anywhere}.answer-row .point{font-weight:850;font-variant-numeric:tabular-nums;color:var(--accent);white-space:nowrap}.answer-row.missed .point{color:var(--muted)}.checkline{display:flex;align-items:center;gap:9px;color:var(--text);font-size:14px;font-weight:650;margin:0;cursor:pointer}.checkline input{width:20px;height:20px;margin:0;accent-color:var(--accent);flex:none}.answer-total{font-size:32px;font-weight:900;letter-spacing:-.05em;color:var(--accent)}.option-row{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:13px;background:#131a28}.option-row input{width:21px;height:21px;accent-color:var(--accent);margin-top:3px;flex:none}.option-row label{color:var(--text);font-size:15px;margin:0;cursor:pointer}.history-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:11px 0}.history-row .point{white-space:nowrap;color:var(--accent);font-weight:800}.progress-track{height:5px;background:#121827;border-radius:20px;overflow:hidden;margin-top:8px}.progress-track i{height:100%;display:block;background:var(--accent);border-radius:20px}
 .winner-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}.winner-choice{display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:54px;padding:12px;background:#141d2a;color:var(--text);border:1px solid var(--line);border-radius:12px;text-align:left;font-weight:750;overflow-wrap:anywhere}.winner-choice.selected{border-color:var(--accent);background:#21483b;color:#c5f8df}.winner-choice .person-name{min-width:0}.winner-choice .person-score{white-space:nowrap;font-size:12px;color:var(--accent);font-weight:850}.pick-indicator{width:24px;height:24px;flex:none;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;color:var(--muted);font-size:15px}.winner-choice.selected .pick-indicator{background:var(--accent);color:#163026;border-color:var(--accent)}.allocation{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid #3e6659;border-radius:12px;background:#172e28}.allocation strong{font-size:19px;color:var(--accent);white-space:nowrap}.song-reveal{padding:20px;border:1px solid #40516a;border-radius:18px;background:linear-gradient(145deg,#28374b,#1a2333);margin-top:12px}.song-reveal .songname{font-size:clamp(24px,6vw,33px);font-weight:850;line-height:1.15;letter-spacing:-.04em;overflow-wrap:anywhere}.song-reveal .artistname{margin-top:5px;font-size:18px;color:#c4cfe0;overflow-wrap:anywhere}.song-reveal .small{margin-top:8px}.score strong{overflow-wrap:anywhere}.leader-mark{color:var(--accent)}.party-rules{text-align:center;padding:17px 12px;color:var(--muted)}.party-rules strong{display:block;color:var(--text);font-size:18px;margin-bottom:5px}.history-row .names{overflow-wrap:anywhere}@media(max-width:350px){.winner-grid{grid-template-columns:1fr}}
+.playbig{display:block;width:150px;height:150px;border-radius:50%;margin:18px auto;border:0;background:var(--accent);color:#13251d;font-size:58px;line-height:1;box-shadow:var(--shadow)}
+.playbig:disabled{opacity:.42}
+.tip{margin:0 auto;display:block}.tipyear{font-size:34px;font-weight:900;color:var(--accent2);text-align:center}
+.fold{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:0 14px;margin:12px 0}.fold>summary{cursor:pointer;font-weight:750;padding:14px 0}.fold>.section{border:0;box-shadow:none;background:none;padding:0;margin:0 0 14px}.fold>div{padding-bottom:14px}.musicpanel .fold{text-align:left}
 </style>
 </head>
 <body>
@@ -24,7 +28,7 @@
 <script>
 'use strict';
 const $=s=>document.querySelector(s), view=$('#view'), modal=$('#modal'), audio=$('#audio');
-const GENRES=['Pop','Rock','Metal','Hip-Hop / Rap','Dance / Elektro','Schlager','Soul / R&B','Jazz / Blues','Country / Folk','Reggae','Punk / Alternative','Klassik','Sonstiges'];
+const GENRES=['Pop','Rock','Metal','Hip-Hop / Rap','Dance / Elektro','Schlager','Soul / R&B','Jazz / Blues','Country / Folk','Reggae','Punk / Alternative','Klassik','Filmmusik','Sonstiges'];
 const THISYEAR=new Date().getFullYear(), MINYEAR=1900;
 const STORAGE='zeitklang_v1';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -114,7 +118,7 @@ async function spPickList(id){
 }
 const spEligible=settings=>sp.tracks.filter(t=>validYear(t.year)&&t.year>=+settings.from&&t.year<=+settings.to);
 /* ---------- Zufallssuche in ganz Spotify ---------- */
-const SP_GENRES={'Pop':'pop','Rock':'rock','Metal':'metal','Hip-Hop / Rap':'hip hop','Dance / Elektro':'dance','Schlager':'schlager','Soul / R&B':'soul','Jazz / Blues':'jazz','Country / Folk':'country','Reggae':'reggae','Punk / Alternative':'punk','Klassik':'classical'};
+const SP_GENRES={'Pop':'pop','Rock':'rock','Metal':'metal','Hip-Hop / Rap':'hip hop','Dance / Elektro':'dance','Schlager':'schlager','Soul / R&B':'soul','Jazz / Blues':'jazz','Country / Folk':'country','Reggae':'reggae','Punk / Alternative':'punk','Klassik':'classical','Filmmusik':'soundtrack'};
 const spIsRandom=settings=>(settings.spSource||'random')==='random';
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const songKey=(title,artist)=>normalize(title.replace(/\s*(\(|\[| - ).*$/,''))+'|'+normalize(artist);
@@ -135,7 +139,7 @@ async function spFindRandom(g){
   // nur die ersten 100 Treffer, bei späteren Versuchen weiter vorne (kleine Genres)
   const offset=10*Math.floor(Math.random()*(attempt<8?10:2));
   const d=await spApi('/search?'+new URLSearchParams({q:'genre:"'+SP_GENRES[genre]+'" year:'+year,type:'track',limit:10,offset}));
-  let found=(d.tracks?.items||[]).filter(t=>t&&t.uri&&t.album&&t.album.album_type!=='compilation'&&!/karaoke|tribute|made famous|cover version/i.test(t.name+' '+t.album.name+' '+t.artists[0].name)&&!g.used.includes(songKey(t.name,t.artists[0].name)));
+  let found=(d.tracks?.items||[]).filter(t=>t&&t.uri&&t.album&&(genre==='Filmmusik'||t.album.album_type!=='compilation')&&!/karaoke|tribute|made famous|cover version/i.test(t.name+' '+t.album.name+' '+t.artists[0].name)&&!g.used.includes(songKey(t.name,t.artists[0].name)));
   found.sort(()=>Math.random()-.5);
   for(const t of found.slice(0,s.lastfmKey?4:1)){
    const y=Number(String(t.album.release_date).slice(0,4));
@@ -162,7 +166,8 @@ function spSetSource(v){setupChange();cfg.spSource=v;save();renderSetup()}
 function spCard(){
  let body;
  if(!spSecure())body='<div class="notice warn">Öffne Zeitklang über https:// oder http://127.0.0.1. Als Datei vom Gerät geöffnet funktioniert die Anmeldung nicht.</div>';
- else body=`<div><label for="clientid">Client ID aus dem Spotify Dashboard</label><input id="clientid" value="${esc(cfg.clientId||'')}" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="setupChange()"></div><div class="notice">Redirect URI, genau so im Dashboard eintragen:<br><strong style="overflow-wrap:anywhere;user-select:all">${esc(spRedirect())}</strong></div>`+(!sp.refresh?button('Mit Spotify anmelden','spLogin()','primary'):`<div><label for="spsource">Songauswahl</label><select id="spsource" onchange="spSetSource(this.value)"><option value="random" ${spIsRandom(cfg)?'selected':''}>Zufall aus ganz Spotify</option><option value="list" ${spIsRandom(cfg)?'':'selected'}>Meine Playlist</option></select></div>${spIsRandom(cfg)?spRandomOptions():`<div><label for="splist">Playlist (eigene oder gemeinsame)</label><select id="splist" onchange="spPickList(this.value)"><option value="">${spLists?'Bitte wählen':'Wird geladen …'}</option>${(spLists||[]).map(l=>`<option value="${esc(l.id)}" ${l.id===sp.list?'selected':''}>${esc(l.name)}</option>`).join('')}</select></div>${sp.list?`<p class="small">${esc(sp.listName)}: ${spEligible(cfg).length} von ${sp.tracks.length} Songs im Jahresbereich</p>`:''}`}<div class="actions">${spIsRandom(cfg)?'':button('Playlists neu laden','spLoadLists()','compact')}${button('Abmelden','spLogout()','compact')}</div>`);
+ else body=`<div><label for="clientid">Client ID aus dem Spotify Dashboard</label><input id="clientid" value="${esc(cfg.clientId||'')}" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="setupChange()"></div><div class="notice">Redirect URI, genau so im Dashboard eintragen:<br><strong style="overflow-wrap:anywhere;user-select:all">${esc(spRedirect())}</strong></div>`+(!sp.refresh?button('Mit Spotify anmelden','spLogin()','primary'):`<div><label for="spsource">Songauswahl</label><select id="spsource" onchange="spSetSource(this.value)"><option value="random" ${spIsRandom(cfg)?'selected':''}>Zufall aus ganz Spotify</option><option value="list" ${spIsRandom(cfg)?'':'selected'}>Meine Playlist</option></select></div>${spIsRandom(cfg)?'':`<div><label for="splist">Playlist (eigene oder gemeinsame)</label><select id="splist" onchange="spPickList(this.value)"><option value="">${spLists?'Bitte wählen':'Wird geladen …'}</option>${(spLists||[]).map(l=>`<option value="${esc(l.id)}" ${l.id===sp.list?'selected':''}>${esc(l.name)}</option>`).join('')}</select></div>${sp.list?`<p class="small">${esc(sp.listName)}: ${spEligible(cfg).length} von ${sp.tracks.length} Songs im Jahresbereich</p>`:''}`}<div class="actions">${spIsRandom(cfg)?'':button('Playlists neu laden','spLoadLists()','compact')}</div>`);
+ if(spSecure()&&sp.refresh){const cut=body.indexOf('<div><label for="spsource">');body=body.slice(cut)+`<details class="fold"><summary>Verbindung &amp; Keys</summary><div class="stack">${body.slice(0,cut)}${spIsRandom(cfg)?spRandomOptions():''}${button('Abmelden','spLogout()','compact')}</div></details>`}
  return `<section class="section"><h2>Spotify</h2><div class="stack">${body}</div><p id="sp-msg" class="feedback" role="alert">${esc(spMsg)}</p></section>`;
 }
 async function spLoadDevices(){
@@ -180,14 +185,16 @@ async function spToggle(){
   else{await spApi('/me/player/play'+spQuery(),{method:'PUT',...(spLoaded===t.uri?{}:{body:JSON.stringify({uris:[t.uri]})})});spLoaded=t.uri;spPlaying=true}
   spShow('');
  }catch(e){spShow(e.message)}
- const n=$('#playbutton');if(n){n.disabled=false;n.textContent=spPlaying?'❚❚ Pause':'▶ Abspielen'}
+ const n=$('#playbutton');if(n){n.disabled=false;n.textContent=spPlaying?'❚❚':'▶'}
  $('.disc')?.classList.toggle('spinning',spPlaying);
 }
 function spPause(){if(!spPlaying)return;spPlaying=false;spApi('/me/player/pause'+spQuery(),{method:'PUT'}).catch(()=>{})}
-function spControls(){
+let spDevOpen=false;
+function spControls(tip){
  if(!game.track){if(!spBusy&&!spMsg)setTimeout(spDrawRandom);return `<p id="sp-msg" class="feedback" role="alert">${esc(spMsg||'Suche Song …')}</p><div class="row">${button('Erneut suchen','spDrawRandom()','primary')}${button('Zum Menü',"go('setup')",'compact')}</div>`}
  if(spDevices===null){spDevices=[];spLoadDevices()}
- return `<div style="margin-top:12px;text-align:left"><label for="spdevice">Wiedergabegerät</label><select id="spdevice" onchange="spPickDevice(this.value)">${spDevices.length?spDevices.map(d=>`<option value="${esc(d.id)}" ${d.id===sp.device?'selected':''}>${esc(d.name)}</option>`).join(''):'<option value="">Kein Gerät</option>'}</select></div><div class="row">${button(spPlaying?'❚❚ Pause':'▶ Abspielen','spToggle()','primary','id="playbutton"')}${button('Geräte aktualisieren','spLoadDevices()','compact')}${button('Überspringen','skipRound()','compact')}</div><p id="sp-msg" class="feedback" role="alert">${esc(spMsg)}</p>`;
+ const dev=spDevices.find(d=>d.id===sp.device);
+ return `<button type="button" id="playbutton" class="playbig" aria-label="Abspielen oder pausieren" onclick="spToggle()">${spPlaying?'❚❚':'▶'}</button>${tip}<p id="sp-msg" class="feedback" role="alert">${esc(spMsg)}</p><details class="fold" ${spDevOpen||!dev?'open':''}><summary onclick="spDevOpen=!this.parentNode.open">🔊 ${esc(dev?dev.name:'Kein Gerät')}</summary><div class="stack"><select id="spdevice" aria-label="Wiedergabegerät" onchange="spDevOpen=false;spPickDevice(this.value)">${spDevices.length?spDevices.map(d=>`<option value="${esc(d.id)}" ${d.id===sp.device?'selected':''}>${esc(d.name)}</option>`).join(''):'<option value="">Kein Gerät</option>'}</select>${button('Geräte aktualisieren','spLoadDevices()','compact')}<p class="small">Handy fehlt? Spotify öffnen, kurz ein Lied abspielen, dann aktualisieren. Spotify zeigt dort den Titel an.</p></div></details>`;
 }
 async function spInit(){
  const q=new URLSearchParams(location.search),code=q.get('code'),error=q.get('error');
@@ -201,22 +208,23 @@ async function spInit(){
  if(sp.refresh&&cfg.mode==='spotify')spLoadLists();
 }
 function renderSetup(){
+ const linked=cfg.mode==='spotify'&&!!sp.refresh;
  view.innerHTML=`<section class="hero"><div class="vinyl" aria-hidden="true"></div><h1>Erkennst du den Song?</h1><p>Hören, Titel und Interpret erraten, Punkte sammeln.</p></section>
  ${game?`<section class="section"><div class="row between"><div><h3>Laufendes Spiel</h3><span class="small">Runde ${game.round} · ${game.players.length} Mitspieler</span></div>${button('Fortsetzen',"go('game')",'primary compact')}</div></section>`:''}
  ${oldGame?'<div class="notice">Deine bisherige Songliste und Filter bleiben erhalten. Für die neue gemeinsame Punktewertung wird ein neues Spiel gestartet.</div>':''}
- <section class="section"><h2>Spielmodus</h2><div class="stack">
+ <details class="fold" ${linked?'':'open'}><summary>Spielmodus: ${{host:'Spielleitung',pool:'Songpool',spotify:'Spotify'}[cfg.mode]}</summary><section class="section"><div class="stack">
  <button class="choice ${cfg.mode==='host'?'selected':''}" onclick="pickMode('host')"><strong>Spielleitung</strong><span>Musik separat abspielen und den Gewinner des Songs auswählen.</span></button>
  <button class="choice ${cfg.mode==='pool'?'selected':''}" onclick="pickMode('pool')"><strong>Zufall aus Songpool</strong><span>Eigene Songliste und optional lokale Audiodateien nutzen.</span></button>
  <button class="choice ${cfg.mode==='spotify'?'selected':''}" onclick="pickMode('spotify')"><strong>Spotify-Playlist</strong><span>Zufällige Songs aus deiner Playlist, Wiedergabe auf einem Spotify-Gerät.</span></button>
- </div><div class="notice" style="margin-top:11px">${cfg.mode==='host'?'Die Spielleitung wählt Songs aus den unten gewählten Filtern in einem externen Musikplayer.':cfg.mode==='spotify'?'Braucht Spotify Premium. Zufall nach Genre und Jahr oder aus einer eigenen Playlist.':'<span id="poolnote">Die App zieht zufällig aus deinem eigenen Songpool. </span><button class="btn compact" onclick="setupChange();go(\'pool\')">Songpool öffnen</button>'}</div></section>
+ </div><div class="notice" style="margin-top:11px">${cfg.mode==='host'?'Die Spielleitung wählt Songs aus den unten gewählten Filtern in einem externen Musikplayer.':cfg.mode==='spotify'?'Braucht Spotify Premium. Zufall nach Genre und Jahr oder aus einer eigenen Playlist.':'<span id="poolnote">Die App zieht zufällig aus deinem eigenen Songpool. </span><button class="btn compact" onclick="setupChange();go(\'pool\')">Songpool öffnen</button>'}</div></section></details>
  ${cfg.mode==='spotify'?spCard():''}
  <section class="section"><h2>Musikauswahl</h2><div ${cfg.mode==='spotify'&&!spIsRandom(cfg)?'hidden':''}><label>Genres (mehrere möglich)</label><div class="chips">
  <button class="chip ${!cfg.genres.length?'selected':''}" aria-pressed="${!cfg.genres.length}" onclick="pickGenre('all')">Alle</button>
  ${GENRES.map((g,i)=>`<button class="chip ${cfg.genres.includes(g)?'selected':''}" aria-pressed="${cfg.genres.includes(g)}" onclick="pickGenre(GENRES[${i}])">${esc(g)}</button>`).join('')}</div>
  <div class="spacer"></div></div><div class="split"><div><label for="from">Von Jahr</label><input id="from" type="number" inputmode="numeric" min="${MINYEAR}" max="${THISYEAR}" value="${esc(cfg.from)}" oninput="setupChange()"></div><div><label for="to">Bis Jahr</label><input id="to" type="number" inputmode="numeric" min="${MINYEAR}" max="${THISYEAR}" value="${esc(cfg.to)}" oninput="setupChange()"></div></div>
  <p class="small" style="margin-top:8px" id="poolcount" ${cfg.mode!=='pool'?'hidden':''}>${poolCount()} passende Songs</p></section>
- <section class="section"><h2>Mitspieler</h2><label for="names">Namen, durch Kommas getrennt</label><input id="names" value="${esc(cfg.names)}" placeholder="Jan, Natalie" oninput="setupChange()"><div class="spacer"></div><label for="goal">Punkte zum Sieg</label><select id="goal" onchange="setupChange()">${[5,10,15,20,30,50].map(n=>`<option value="${n}" ${+cfg.goal===n?'selected':''}>${n} Punkte</option>`).join('')}</select>
- <div class="spacer"></div><div class="option-row"><input id="requireYear" type="checkbox" ${cfg.requireYear?'checked':''} onchange="setupChange()"><div><label for="requireYear">Jahr muss ebenfalls stimmen</label><p class="small">Optional als zusätzliche Bedingung für den ganzen Songpunkt, ohne eigene Jahreswertung.</p></div></div><p class="small" style="margin-top:9px">1 Punkt pro Song. Bei Gleichstand wird dieser Punkt auf die ausgewählten Spieler aufgeteilt.</p></section>
+ <details class="fold"><summary>Mitspieler &amp; Regeln</summary><section class="section"><label for="names">Namen, durch Kommas getrennt</label><input id="names" value="${esc(cfg.names)}" placeholder="Jan, Natalie" oninput="setupChange()"><div class="spacer"></div><label for="goal">Punkte zum Sieg</label><select id="goal" onchange="setupChange()">${[5,10,15,20,30,50].map(n=>`<option value="${n}" ${+cfg.goal===n?'selected':''}>${n} Punkte</option>`).join('')}</select>
+ <div class="spacer"></div><div class="option-row"><input id="requireYear" type="checkbox" ${cfg.requireYear?'checked':''} onchange="setupChange()"><div><label for="requireYear">Jahr muss ebenfalls stimmen</label><p class="small">Optional als zusätzliche Bedingung für den ganzen Songpunkt, ohne eigene Jahreswertung.</p></div></div><p class="small" style="margin-top:9px">1 Punkt pro Song. Bei Gleichstand wird dieser Punkt auf die ausgewählten Spieler aufgeteilt.</p></section></details>
  <div id="setup-error" class="feedback" role="alert"></div><div class="sticky">${button(game?'Neues Spiel starten':'Spiel starten','startGame()','primary wide')}</div>`;
 }
 function startGame(){
@@ -225,7 +233,7 @@ function startGame(){
  const begin=()=>{closeModal();stopAudio();spPause();spLoaded=null;oldGame=false;game={kind:'party',settings:{...cfg,genres:[...cfg.genres]},players:names.map(name=>({name,units:0})),round:1,used:[],phase:'guess',track:null,selected:[],winners:[],history:[]};draw();page='game';save();render();};
  spMsg='';if(game)showModal('<h2>Neues Spiel starten?</h2><p class="muted">Das laufende Spiel wird beendet.</p><div class="row" style="margin-top:16px">'+button('Abbrechen','closeModal()')+'<button class="btn primary" id="confirm-new">Neu starten</button></div>'),$('#confirm-new').onclick=begin;else begin();
 }
-function draw(){game.track=null;if(game.settings.mode==='spotify'){if(spIsRandom(game.settings)){setTimeout(spDrawRandom);return}const e=spEligible(game.settings).filter(t=>!game.used.includes(t.id));if(!e.length){game.phase='exhausted';return}game.track={...e[Math.floor(Math.random()*e.length)]};game.used.push(game.track.id);return}if(game.settings.mode==='pool'){let eligible=catalog.filter(t=>genFilter(t,game.settings)&&!game.used.includes(t.id));if(!eligible.length){game.phase='exhausted';return}const t=eligible[Math.floor(Math.random()*eligible.length)];game.track={...t};game.used.push(t.id)}}
+function draw(){game.track=null;game.hint=false;if(game.settings.mode==='spotify'){if(spIsRandom(game.settings)){setTimeout(spDrawRandom);return}const e=spEligible(game.settings).filter(t=>!game.used.includes(t.id));if(!e.length){game.phase='exhausted';return}game.track={...e[Math.floor(Math.random()*e.length)]};game.used.push(game.track.id);return}if(game.settings.mode==='pool'){let eligible=catalog.filter(t=>genFilter(t,game.settings)&&!game.used.includes(t.id));if(!eligible.length){game.phase='exhausted';return}const t=eligible[Math.floor(Math.random()*eligible.length)];game.track={...t};game.used.push(t.id)}}
 function count(p){return p.units||0}
 function nextRound(){spMsg='';stopAudio();spPause();closeModal();game.round++;game.phase='guess';game.selected=[];draw();save();render();}
 function skipRound(){if(!game||game.phase!=='guess')return;showModal('<h2>Diesen Song überspringen?</h2><p class="muted">Der Song wird nicht gewertet.</p><div class="row" style="margin-top:15px">'+button('Abbrechen','closeModal()')+button('Überspringen','performSkip()','primary')+'</div>')}
@@ -233,7 +241,7 @@ function performSkip(){spMsg='';closeModal();stopAudio();spPause();game.selected
 function hasAudio(t){return !!(t&&t.filename&&files.has(normalize(t.filename)))}
 async function toggleAudio(){let t=game.track;if(!hasAudio(t))return;try{if(currentAudio!==t.id){stopAudio();audioURL=URL.createObjectURL(files.get(normalize(t.filename)));audio.src=audioURL;currentAudio=t.id}
 if(audio.paused)await audio.play();else audio.pause()}catch(e){$('#playError').textContent='Audio konnte nicht abgespielt werden. Prüfe Dateiformat und Browser.'}updatePlayLabel();}
-function updatePlayLabel(){let b=$('#playbutton');if(b)b.textContent=audio.paused?'▶ Abspielen':'❚❚ Pause';let d=$('.disc');if(d)d.classList.toggle('spinning',!audio.paused)}
+function updatePlayLabel(){let b=$('#playbutton');if(b)b.textContent=audio.paused?'▶':'❚❚';let d=$('.disc');if(d)d.classList.toggle('spinning',!audio.paused)}
 audio.addEventListener('pause',updatePlayLabel);audio.addEventListener('play',updatePlayLabel);audio.addEventListener('ended',updatePlayLabel);
 function showTrack(){stopAudio();let t=game.track;if(!t)return;showModal(`<h2>Nur für die Spielleitung</h2><p class="small">Spiele diesen Titel im Musikplayer deiner Wahl ab. Schließe diese Ansicht, bevor du das Handy weitergibst.</p><div class="section" style="margin:15px 0"><h2>${esc(t.title)}</h2><p>${esc(t.artist)}</p><p class="small">${esc(t.genre)} · ${esc(t.year)}</p></div>${button('Songinfo verbergen','closeModal()','primary wide')}`)}
 function revealSong(){
@@ -269,11 +277,18 @@ function renderGame(){
  <div class="allocation"><div><strong>${n===0?'Keine Punkte':n===1?'1 Punkt':fmt(units)+' P pro Person'}</strong><p class="small">${n===0?'Niemand ausgewählt':n===1?'Voller Songpunkt':n+' Personen teilen 1 Punkt (je 1/'+n+').'}</p></div>${n?button('Auswahl löschen','clearWinners()','compact'):''}</div></section>
  <div class="sticky">${button(willWin?'Punkte übernehmen &amp; Ergebnis':n?'Punkte übernehmen · Nächster Song':'Niemand · Nächster Song','commitResult()','primary wide')}</div>`;
  view.innerHTML=html;return}
- let local=s.mode==='pool'&&hasAudio(t);
- html+=`<section class="musicpanel"><div class="disc ${!audio.paused||spPlaying?'spinning':''}" aria-hidden="true"></div><h2>${s.mode==='host'?'Song bereit?':'Unbekannter Song'}</h2><p class="small">${s.mode==='spotify'?'Spielt am besten über einen Lautsprecher und verdeckt das Display des Geräts, denn Spotify zeigt den Titel an.':s.mode==='host'?'Die Spielleitung spielt einen passenden Song außerhalb dieser App.':local?'Hört den Song und ratet laut.':'Die Spielleitung kann die gezogene Songinfo privat ansehen und den Titel separat abspielen.'}</p>${s.mode==='spotify'?spControls():`<div class="row">${local?button(currentAudio===t.id&&!audio.paused?'❚❚ Pause':'▶ Abspielen','toggleAudio()','primary','id="playbutton"'):s.mode==='pool'?button('Songinfo für Spielleitung','showTrack()','primary'):''}${button('Überspringen','skipRound()','compact')}</div><p id="playError" class="feedback"></p>`}</section>
- <section class="section party-rules"><strong>Wer erkennt den Song zuerst?</strong><p>Titel und Interpret erraten${s.requireYear?', außerdem das Erscheinungsjahr':''}. Antworten werden nur laut gesagt. Für jeden Song gibt es insgesamt einen Punkt.</p></section>
- <div class="sticky">${button('Song auflösen','revealSong()','primary wide',s.mode==='spotify'&&!t?'disabled':'')}</div>`;view.innerHTML=html;if(s.mode!=='spotify')updatePlayLabel();
+ let local=s.mode==='pool'&&hasAudio(t),sm=s.mode==='spotify';
+ const tip=t?(game.hint?`<div class="tipyear">${esc(t.year)}</div>`:button('💡 Tipp: Jahr','showHint()','compact tip')):'';
+ const big=(action,playing)=>`<button type="button" id="playbutton" class="playbig" aria-label="Abspielen oder pausieren" onclick="${action}">${playing?'❚❚':'▶'}</button>`;
+ let player;
+ if(sm)player=spControls(tip);
+ else if(local)player=big('toggleAudio()',currentAudio===t.id&&!audio.paused)+tip+'<p id="playError" class="feedback"></p>';
+ else if(s.mode==='pool')player=`<div class="row">${button('Songinfo für Spielleitung','showTrack()','primary wide')}</div><div class="spacer"></div>${tip}`;
+ else player='<p class="muted">Die Spielleitung spielt den Song ab.</p>';
+ html=`<div class="turn"><h1>Song ${game.round}</h1><span class="roundtag">Ziel: ${s.goal} P</span></div>${scores}<section class="musicpanel">${player}<div class="spacer"></div>${button('Überspringen','skipRound()','compact')}</section>
+ <div class="sticky">${button('Song auflösen','revealSong()','primary wide',sm&&!t?'disabled':'')}</div>`;view.innerHTML=html;
 }
+function showHint(){game.hint=true;save();renderGame()}
 function retryPool(){draw();if(game.track)game.phase='guess';save();renderGame()}
 function endEarly(){spPause();game.winners=[];game.phase='won';save();renderGame()}
 function renderWin(){
@@ -297,7 +312,7 @@ function editSong(id){
 }
 function deleteSong(id){showModal('<h2>Song löschen?</h2><p class="small">Der Eintrag wird aus deinem Songpool entfernt.</p><div class="row" style="margin-top:12px">'+button('Abbrechen','closeModal()')+'<button class="btn danger" id="delete-confirm">Löschen</button></div>');$('#delete-confirm').onclick=()=>{catalog=catalog.filter(x=>x.id!==id);save();closeModal();renderPool()}}
 function confirmClear(){showModal('<h2>Songpool leeren?</h2><p class="small">Alle gespeicherten Songdaten werden entfernt.</p><div class="row" style="margin-top:12px">'+button('Abbrechen','closeModal()')+'<button class="btn danger" id="erase">Alle löschen</button></div>');$('#erase').onclick=()=>{catalog=[];files.clear();save();closeModal();renderPool()}}
-function canonGenre(g){let s=normalize(g);let aliases={'hip-hop':'Hip-Hop / Rap','hip hop':'Hip-Hop / Rap','rap':'Hip-Hop / Rap','electronic':'Dance / Elektro','dance':'Dance / Elektro','elektro':'Dance / Elektro','edm':'Dance / Elektro','r&b':'Soul / R&B','soul':'Soul / R&B','jazz':'Jazz / Blues','blues':'Jazz / Blues','country':'Country / Folk','folk':'Country / Folk','alternative':'Punk / Alternative','punk':'Punk / Alternative','classical':'Klassik'};return GENRES.find(x=>normalize(x)===s)||aliases[s]||'Sonstiges'}
+function canonGenre(g){let s=normalize(g);let aliases={'hip-hop':'Hip-Hop / Rap','hip hop':'Hip-Hop / Rap','rap':'Hip-Hop / Rap','electronic':'Dance / Elektro','dance':'Dance / Elektro','elektro':'Dance / Elektro','edm':'Dance / Elektro','r&b':'Soul / R&B','soul':'Soul / R&B','jazz':'Jazz / Blues','blues':'Jazz / Blues','country':'Country / Folk','folk':'Country / Folk','alternative':'Punk / Alternative','punk':'Punk / Alternative','classical':'Klassik','soundtrack':'Filmmusik','score':'Filmmusik'};return GENRES.find(x=>normalize(x)===s)||aliases[s]||'Sonstiges'}
 function same(a,b){return normalize(a.artist)===normalize(b.artist)&&normalize(a.title)===normalize(b.title)&&Number(a.year)===Number(b.year)&&a.title&&a.artist}
 function importAudio(fs){let added=0, linked=0;for(let f of fs){let key=normalize(f.name);files.set(key,f);if(catalog.some(t=>normalize(t.filename)===key)){linked++;continue}
  let base=f.name.replace(/\.[^.]+$/,''),parts=base.split(' - '),item={id:uid(),filename:f.name,title:base,artist:'',year:'',genre:''};if(parts.length>=4&&validYear(parts[0])){item.year=Number(parts[0]);item.genre=canonGenre(parts[1]);item.artist=parts[2].trim();item.title=parts.slice(3).join(' - ').trim()}else if(parts.length>=2){item.artist=parts[0].trim();item.title=parts.slice(1).join(' - ').trim()}
