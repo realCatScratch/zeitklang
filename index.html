@@ -236,8 +236,199 @@ async function spPickList(id){
 }
 const spEligible=settings=>sp.tracks.filter(t=>validYear(t.year)&&t.year>=+settings.from&&t.year<=+settings.to);
 /* ---------- Zufallssuche in ganz Spotify ---------- */
-const SP_GENRES={'Pop':'pop','Rock':'rock','Metal':'metal','Hip-Hop / Rap':'hip hop','Dance / Elektro':'dance','Schlager':'schlager','Soul / R&B':'soul','Jazz / Blues':'jazz','Country / Folk':'country','Reggae':'reggae','Punk / Alternative':'punk','Klassik':'classical','Filmmusik':'soundtrack'};
+const SP_GENRES={'Pop':'pop','Rock':'rock','Metal':'metal','Hip-Hop / Rap':'hip hop','Dance / Elektro':'dance','Schlager':'schlager','Soul / R&B':'soul','Jazz / Blues':'jazz','Country / Folk':'country','Reggae':'reggae','Punk / Alternative':'punk','Klassik':'classical'};
 const spIsRandom=settings=>(settings.spSource||'random')==='random';
+const filmPlaylistId = '50Le4aVWaf1s8qsIscsiPG';
+const filmAnswers = {
+  "6ImuyUQYhJKEKFtlrstHCD": ["Star Wars", "Film"],
+  "1n8NKQRg8LVHy7oUhUgbFF": ["Harry Potter", "Film"],
+  "2TZbQZXOuR8osP2AK8yYMN": ["Jurassic Park", "Film"],
+  "5duZVZ4m1TaJDTCbeHG8TG": ["Indiana Jones", "Film"],
+  "5lvsa8QX9MzzG3aQgKwhd2": ["Der weiße Hai", "Film"],
+  "3lK9mpcQfPLMn2GhiOGSTG": ["E.T. – Der Außerirdische", "Film"],
+  "2nJdb0ZlTlSs1pivIOLpcU": ["Superman", "Film"],
+  "42gZM6AQ9BDMaTyTmMDVlN": ["Schindlers Liste", "Film"],
+  "1WA5av9UlqPNOKcaUdWbGM": ["Kevin – Allein zu Haus", "Film"],
+  "4AD2dterIUjNt1LFNI9Bvi": ["Fluch der Karibik", "Film"],
+  "644es5aYPJghtZLjM1rmSP": ["Der Herr der Ringe", "Film"],
+  "6ZFbXIJkuI1dVNWvzJzown": ["Inception", "Film"],
+  "6pWgRkpqVfxnj3WuIcJ7WP": ["Interstellar", "Film"],
+  "1elGwF4VwkwglV4nCBPJtv": ["Gladiator", "Film"],
+  "64q5EfFKR9hYJ1FHqSClxe": ["The Da Vinci Code – Sakrileg", "Film"],
+  "50csT5Qb2qOF7lHdDQ1Sbx": ["Batman", "Film"],
+  "5SXsXjVJCWeJuf7FHvgBYR": ["The Avengers", "Film"],
+  "1OeWqIe603grpPOsrwDmJE": ["Zurück in die Zukunft", "Film"],
+  "655OjsI6LbHdo3565qEfbE": ["Forrest Gump", "Film"],
+  "6DtJ6DC2LBZohyHHeFs52u": ["Der Pate", "Film"],
+  "1JSIWsJfxOji0FrxFcxdCK": ["Zwei glorreiche Halunken", "Film"],
+  "2ib03p3TablKL2MFMM6wJ3": ["Spiel mir das Lied vom Tod", "Film"],
+  "6opPrJUpq4Pl5c84eCwLmo": ["Mission (The Mission)", "Film"],
+  "58YDhpSV3U1SHZeySmnR9e": ["Cinema Paradiso", "Film"],
+  "2hZvunBugBIVF8wPDAIA35": ["Der rosarote Panther", "Film"],
+  "2EOo6tJpZIgmVQHmUv1dtg": ["Frühstück bei Tiffany", "Film"],
+  "36WH625lSCLANK5lsRv1ry": ["James Bond", "Film"],
+  "1FL7eUG80aeUeyMO2N4btN": ["Mission: Impossible", "Film"],
+  "7iXYRR70wewzVYzWScm99j": ["Rocky", "Film"],
+  "5w4DKOH3EsOPUuoHXieLtB": ["Beverly Hills Cop", "Film"],
+  "1ZkmPku85veww4fF66aUFF": ["Top Gun", "Film"],
+  "3m0y8qLoznUYi73SUBP8GI": ["Ghostbusters", "Film"],
+  "7F1yVPuJ4xRdrDvf8OL0HF": ["Titanic", "Film"],
+  "6VO8AZfKYsSXoDExVzKsbj": ["Terminator", "Film"],
+  "6Z36wt7oo6xm2uGN00PnTq": ["Halloween", "Film"],
+  "6OKnTGbTUIGUqNFE7QzwO9": ["Der Exorzist", "Film"],
+  "3kOLSO0EZvDZvJh1uX3J5X": ["Psycho", "Film"],
+  "6GxhckZeqoWNF9n9XS91HS": ["Die Stunde des Siegers", "Film"],
+  "1u1ATklwZesAvq1whHsI8Z": ["Blade Runner", "Film"],
+  "5avVpUakfMHD6qGpaH26CF": ["1492 – Die Eroberung des Paradieses", "Film"],
+  "0NA8uE9ctlsQYeiyGKN5LO": ["Der letzte Mohikaner", "Film"],
+  "22yxHt6UqZpH7tP6W4PooI": ["Braveheart", "Film"],
+  "02TVrXmI9EBYpuSdmTr4gn": ["Avatar – Aufbruch nach Pandora", "Film"],
+  "49zUdbESCRSGaknOJWqnTH": ["Furyo – Merry Christmas, Mr. Lawrence", "Film"],
+  "14rZjW3RioG7WesZhYESso": ["Die fabelhafte Welt der Amélie", "Film"],
+  "5LFzj73ZwSep0377OQj4bp": ["Der König der Löwen", "Film"],
+  "0qcr5FMsEO85NAQjrlDRKo": ["Die Eiskönigin", "Film"],
+  "1hwdPQtFHISvZ9SXMkNrIK": ["Aladdin", "Film"],
+  "2rJFFUEl1LURkV0b0OARXx": ["Die Schöne und das Biest", "Film"],
+  "4qqfI5oNO53a6W7nWfutKH": ["Arielle, die Meerjungfrau", "Film"],
+  "7h5crXBSY5SSpXRIlklv74": ["Das Dschungelbuch", "Film"],
+  "1OYOLWqKmhkFIx2KC9ek1a": ["Pocahontas", "Film"],
+  "2AILbz83cBnrAMAG06rZts": ["Mulan", "Film"],
+  "3KzemxaWSSiYtnzOokd0Rs": ["Vaiana", "Film"],
+  "2stkLJ0JNcXkIRDNF3ld6c": ["Toy Story", "Film"],
+  "7iocNjLrxPHLl8njgRlv5U": ["Oben", "Film"],
+  "3M7GXKcmP9WzW8zoOeTSTJ": ["Die Unglaublichen", "Film"],
+  "02JIdsrod3BYucThfUFDUX": ["Ratatouille", "Film"],
+  "4ljlAxfaEjO4Q4g9FMtVj4": ["Coco", "Film"],
+  "2QTDuJIGKUjR7E2Q6KupIh": ["Drachenzähmen leicht gemacht", "Film"],
+  "1e3hPMCGrwPXYZ1DQhsiCE": ["Shrek", "Film"],
+  "1CYjYSg9sdtbBoxSf8uhFD": ["Nightmare Before Christmas", "Film"],
+  "1WrPa4lrIddctGWAIYYfP9": ["Pinocchio", "Film"],
+  "568SEFtDjKr7N2PytpA6D5": ["Der Zauberer von Oz", "Film"],
+  "5U3MkUWTpzj37A33GboDtv": ["Singin’ in the Rain", "Film"],
+  "7fImDWw5bcUhRbZ0w1ny4J": ["Mary Poppins", "Film"],
+  "11ZnVkr0UJiTM14qAa8MW1": ["Grease", "Film"],
+  "6W7ztLBiRzBN46ZaPAcQ0F": ["Dirty Dancing", "Film"],
+  "2vz1CsL5WBsbpBcwgboTAw": ["Footloose", "Film"],
+  "3cbV252akVZInSvJk7jAYX": ["Flashdance", "Film"],
+  "5CI1FP2Volc9wjz2MBZsGx": ["Fame", "Film"],
+  "1F43XlPBiwAUUIhrUGzylO": ["Die unendliche Geschichte", "Film"],
+  "4ylWMuGbMXNDgDd8lErEle": ["Greatest Showman", "Film"],
+  "1xk2Z84gbcn4tPXiiutxzS": ["La La Land", "Film"],
+  "2VxeLyX666F8uXCJ0dZF8B": ["A Star Is Born", "Film"],
+  "3kLUX7bOJ7ljnUTP5ku2zQ": ["8 Mile", "Film"],
+  "3Dq2FHZ73hBUG815MoapQu": ["Men in Black", "Film"],
+  "1DIXPcTDzTj8ZMHt3PDt8p": ["Dangerous Minds", "Film"],
+  "4eHbdreAnSOrDDsFfc4Fpm": ["Bodyguard", "Film"],
+  "2qhASBzpbFhPRtrnZ5lLnz": ["Ghost – Nachricht von Sam", "Film"],
+  "1CtKHwDqsH3ctcCCI18N0g": ["Blues Brothers", "Film"],
+  "3SLRpaxbk4b4cXPvX7xsRJ": ["The Rocky Horror Picture Show", "Film"],
+  "4DEcdqqKokU7UAE4wCGQEy": ["Das Leben des Brian", "Film"],
+  "1hlT8E7Zk07UgTphcFJidJ": ["Pulp Fiction", "Film"],
+  "1hvKYV2SkmX1D2AeRCDxLH": ["Kill Bill – Volume 1", "Film"],
+  "4U4k3kw8ui6Bt83NLbosNm": ["Gesprengte Ketten", "Film"],
+  "6egY88caS1VCrKFOtAiMRI": ["Die glorreichen Sieben", "Film"],
+  "0GJdlmUYa1oBqjcj93Z5GC": ["Die Brücke am Kwai", "Film"],
+  "7r7wRJVtLmjaMpq7xyp40L": ["Der dritte Mann", "Film"],
+  "4lKUUVKJIp8A0L9qowSrte": ["Doktor Schiwago", "Film"],
+  "4OByRSnLC0cGDy7UjLEPHZ": ["Lawrence von Arabien", "Film"],
+  "5qjVtEglMJOGe3xCCbjN25": ["Love Story", "Film"],
+  "3qq7parQQaohn9N7qKrKtE": ["Der Clou", "Film"],
+  "62Da3JOu9H9EIgmqV7DoLG": ["Requiem for a Dream", "Film"],
+  "64ByydKWf67CJfIoPc8uLJ": ["Beetlejuice", "Film"],
+  "4BIWPKa43VKilUzD0UPqT1": ["Edward mit den Scherenhänden", "Film"],
+  "0U6lmEhmRVptZAX7HrauqG": ["Spider-Man", "Film"],
+  "4b1yxSdlumA8N4fEk4UOZp": ["Encanto", "Film"],
+  "0JN7vUgUolHGHFrOR8xk7S": ["Der Prinz von Ägypten", "Film"],
+  "416MsJxvxSKY96DCmbJIRs": ["Die Tribute von Panem – Mockingjay", "Film"],
+  "2q6fxAvSpqXR4jx9Ne7RGz": ["Game of Thrones", "Serie"],
+  "0kwuKfWntoGh0EWyYb7Mpf": ["Stranger Things", "Serie"],
+  "47mBp0k1Naxp5EKNuT6gRD": ["Die Simpsons", "Serie"],
+  "15tHagkk8z306XkyOHqiip": ["Friends", "Serie"],
+  "5FCPN8g30PRH7lLgxDh9LQ": ["The Big Bang Theory", "Serie"],
+  "0UREO3QWbXJW3gOUXpK1am": ["Der Prinz von Bel-Air", "Serie"],
+  "4th0mPYPuZUs564oCu5I1U": ["Akte X", "Serie"],
+  "5xdtUZKYnE4l7KSzgQ6MBD": ["Twin Peaks", "Serie"],
+  "2bDwHNAKGjtEmOf3wtaaxn": ["Knight Rider", "Serie"],
+  "3QVlNw0MkEIw83SbOzcsuL": ["Das A-Team", "Serie"],
+  "1biP5gM7Le8S3E7GJEKgXC": ["Miami Vice", "Serie"],
+  "4IIVnZLjZcLLwbEuqlCiiN": ["Detektiv Rockford – Anruf genügt", "Serie"],
+  "3UUwbJd2j4RORlalTUhaDk": ["Hawaii Five-O", "Serie"],
+  "7GtQGAPt0FaK5qJQpc4tpf": ["Magnum", "Serie"],
+  "7M2t3mrwREenfKCvpRCed7": ["Die Addams Family", "Serie"],
+  "1i2ZoD6uWR4BjIhNuVhmW4": ["The Twilight Zone", "Serie"],
+  "5uVt4uR9bdqYnhcQ0IUhVc": ["Raumschiff Enterprise – Das nächste Jahrhundert", "Serie"],
+  "6ZsQASEIDdzR80GBn6eO2S": ["Doctor Who", "Serie"],
+  "6tJFtthY0rI1x06qb8NjK0": ["The Mandalorian", "Serie"],
+  "0Qc4gkocDgNcVYrx24IfFA": ["Sherlock", "Serie"],
+  "2UMhnbO8bV8tWBimvOrnnZ": ["Downton Abbey", "Serie"],
+  "0bSHwuTOZVJUXWT03H9oD2": ["Succession", "Serie"],
+  "2sw8teIvVMRZKKYD5p795f": ["Westworld", "Serie"],
+  "2hsLpiKNkWpd4e9QuVdhar": ["Breaking Bad", "Serie"],
+  "7bfsr4blCxi101cuqR1JKo": ["Better Call Saul", "Serie"],
+  "2cji350vUbvxQ9QwyL5Nkp": ["The Walking Dead", "Serie"],
+  "4F6bP95ULviRgg17IPaox6": ["Narcos", "Serie"],
+  "5tWPG0AU9LVjONRofHcLD0": ["True Detective", "Serie"],
+  "2m00UKm7wLk8SxHQTyBRFj": ["Peaky Blinders", "Serie"],
+  "3TjlENVEU3a0s6s8BXyobq": ["Die Sopranos", "Serie"],
+  "2uE8l7sar0JT0tZYhrPz8S": ["Cheers", "Serie"],
+  "4pkFvX3AkuiSGPkv8gMlks": ["Smallville", "Serie"],
+  "599RZ3upy9jKCeWG3GhbiZ": ["O.C., California", "Serie"],
+  "5MDQNJ7SZTytJwCbWKqJDL": ["Dawson’s Creek", "Serie"],
+  "19nAFg6Mb6jXN3yxPC2sSk": ["Scrubs", "Serie"],
+  "4es7tZLsvmqc8kpyHOtHDI": ["Pokémon", "Serie"],
+  "5pRpPmMdvAM0sHInhqRZXl": ["DuckTales", "Serie"],
+  "7jbWJ8dBSFElWnoGn9XYHI": ["Die Biene Maja", "Serie"],
+  "2tfAwk44a5nWmy4DxjSMmh": ["Heidi", "Serie"],
+  "4wTMpSBqG7jw8Nx2nNSODn": ["Wickie und die starken Männer", "Serie"],
+  "3jBLKVqnOcxeXaqdGZ0p45": ["Löwenzahn", "Serie"],
+  "4UYHCUinnMi1O5dbjwrgvu": ["Tatort", "Serie"],
+  "285ieonEuLkll3zknYK2TY": ["The Last of Us", "Serie"],
+  "1ANL2BgNRtASnJjzbE5Vbr": ["The Crown", "Serie"],
+  "4jNa66Mi5PgcXrEaCiPNMu": ["The White Lotus", "Serie"],
+  "253tU7JUIy3P4zfas4BCdu": ["Only Murders in the Building", "Serie"],
+  "4VxaUj96W2jw9UOtKHu51p": ["Dark", "Serie"],
+  "67Hna13dNDkZvBpTXRIaOJ": ["Dr. House", "Serie"],
+  "4VIDVd87GQcBSbofvDp8Pj": ["True Blood", "Serie"],
+  "2Wi5ubKr8zSk8L3CLemyS4": ["Cowboy Bebop", "Serie"]
+};
+function usesFilmList(s) {
+ return spIsRandom(s) ? !s.genres.length || s.genres.includes('Filmmusik') : sp.list===filmPlaylistId;
+}
+function onlyFilms(s) {
+ return usesFilmList(s) && (!spIsRandom(s) || (s.genres.length>0 && !s.genres.some(v=>SP_GENRES[v])));
+}
+function filmTracks(items) {
+ const result=new Map();
+ for(const entry of items){
+  const t=entry?.item||entry?.track;
+  if(!t?.uri || t.is_local || t.is_playable===false || t.type!=='track')continue;
+  const key=t.uri.split(':').pop();
+  const answer=filmAnswers[key]||filmAnswers[t.linked_from?.id];
+  if(!answer)continue;
+  const [work,kind]=answer;
+  result.set(t.uri,{id:t.uri,uri:t.uri,work,kind,title:t.name,artist:t.artists.map(a=>a.name).join(', '),
+   year:Number(String(t.album?.release_date||'').slice(0,4)),genre:'Filmmusik',url:t.external_urls?.spotify||''});
+ }
+ return [...result.values()];
+}
+function mixGenres(tracks){
+ const groups=new Map();
+ for(const t of shuffled(tracks)){
+  if(!groups.has(t.genre))groups.set(t.genre,[]);
+  groups.get(t.genre).push(t);
+ }
+ const deck=[];
+ while(groups.size && deck.length<60){
+  for(const key of shuffled([...groups.keys()])){
+   const bucket=groups.get(key);
+   deck.push(bucket.pop());
+   if(!bucket.length)groups.delete(key);
+   if(deck.length===60)break;
+  }
+ }
+ return deck.reverse();
+}
+
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const songKey=(title,artist)=>normalize(title.replace(/\s*(\(|\[| - ).*$/,''))+'|'+normalize(artist);
 let spBusy=null;
@@ -271,23 +462,21 @@ async function rankSpotifySample(g, sample) {
  }
  return spotifyTier(sample.map(t=>({...t,lbListeners:cache.get(t.uri)})),g.settings.difficulty);
 }
-async function searchCandidateGroup(g){
+async function searchCandidateGroup(g,genre){
  const s=g.settings;
- let genres=(s.genres.length?s.genres:Object.keys(SP_GENRES)).filter(x=>SP_GENRES[x]);
- if(!genres.length)throw Error('Für "Sonstiges" gibt es keine Spotify-Suche. Bitte ein anderes Genre wählen.');
- for(let attempt=0;attempt<15;attempt++){
-  if(game!==g)return null;
-  const genre=pick(genres),year=+s.from+Math.floor(Math.random()*(+s.to-+s.from+1));
+ for(let attempt=0;attempt<3;attempt++){
+  if(game!==g)return [];
+  const year=+s.from+Math.floor(Math.random()*(+s.to-+s.from+1));
   // nur die ersten 30 Treffer, bei späteren Versuchen weiter vorne (kleine Genres)
-  const offset=10*Math.floor(Math.random()*(attempt<8?3:1));
+  const offset=10*Math.floor(Math.random()*(attempt<2?3:1));
   const d=await spApi('/search?'+new URLSearchParams({q:'genre:"'+SP_GENRES[genre]+'" year:'+year,type:'track',limit:10,offset}));
-  let found=(d.tracks?.items||[]).filter(t=>t&&t.uri&&t.album&&(genre==='Filmmusik'||t.album.album_type!=='compilation')&&!/karaoke|tribute|made famous|cover version/i.test(t.name+' '+t.album.name+' '+t.artists[0].name)&&!g.used.includes(songKey(t.name,t.artists[0].name)));
+  let found=(d.tracks?.items||[]).filter(t=>t&&t.uri&&t.album&&t.album.album_type!=='compilation'&&!filmAnswers[t.uri.split(':').pop()]&&!/karaoke|tribute|made famous|cover version/i.test(t.name+' '+t.album.name+' '+t.artists[0].name)&&!g.used.includes(songKey(t.name,t.artists[0].name)));
   found.sort(()=>Math.random()-.5);
   const candidates=found.map(t=>({id:songKey(t.name,t.artists[0].name),uri:t.uri,title:t.name,album:t.album?.name||'',artist:t.artists.map(a=>a.name).join(', '),year:Number(String(t.album.release_date).slice(0,4)),genre,url:t.external_urls?.spotify||''})).filter(t=>t.year>=+s.from&&t.year<=+s.to);
   if (!candidates.length) continue;
   return candidates;
  }
- throw Error('Kein passender Song gefunden. Erneut versuchen, Filter erweitern oder das Hörer-Limit senken.');
+ return [];
 }
 function shuffled(items) {
  const result=items.slice();
@@ -300,21 +489,40 @@ async function spDrawRandom(){
  spBusy=g;
  if(page==='game')renderGame();
  try {
-  const unique=new Map();
-  if(spIsRandom(g.settings)){
-   for(let i=0;i<8 && unique.size<60;i++){
+  const unique=new Map(), s=g.settings;
+  const films=[];
+  g.filmNotice='';
+  if(g.includeFilms){
+   spShow('Lade Zeitklang – Film & Serien Themes …');
+   if(!g.filmPool){
+    const items=await spAll('/playlists/'+filmPlaylistId+'/items');
+    if(game!==g)return;
+    g.filmPool=filmTracks(items);
+   }
+   for(const t of g.filmPool){
+    if(validYear(t.year)&&t.year>=s.from&&t.year<=s.to&&!g.used.includes(t.id))films.push(t);
+   }
+   if(!films.length){
+    g.filmNotice='Keine weiteren zugeordneten Film- oder Serienthemen im gewählten Jahresbereich.';
+    if(g.filmOnly)throw Error(g.filmNotice+' Bitte Jahresbereich oder Playlist prüfen.');
+   }
+  }
+  if(spIsRandom(s)&&!g.filmOnly){
+   const genres=shuffled((s.genres.length?s.genres:Object.keys(SP_GENRES)).filter(v=>SP_GENRES[v]));
+   if(!genres.length)throw Error('Bitte ein durchsuchbares Genre wählen.');
+   const limit=Math.ceil(60/genres.length);
+   for(let i=0;i<Math.max(8,genres.length)&&unique.size<60;i++){
     if(game!==g)return;
     spShow('Spielvorrat vorbereiten · '+unique.size+' Kandidaten');
-    let group;
-    try{group=await searchCandidateGroup(g)}catch(e){if(unique.size && e.message.startsWith('Kein passender Song'))break;throw e}
-    for(const t of group||[])if(!unique.has(t.id)&&unique.size<60)unique.set(t.id,t);
+    const group=await searchCandidateGroup(g,genres[i%genres.length]);
+    for(const t of group.slice(0,limit))if(unique.size<60)unique.set(t.id,t);
    }
-  }else{
-   const available=spEligible(g.settings).filter(t=>!g.used.includes(t.id));
+  }else if(!g.filmOnly){
+   const available=g.playlistPool.filter(t=>!g.used.includes(t.id));
    for(const t of shuffled(available).slice(0,60))unique.set(t.id,t);
   }
   if(game!==g)return;
-  if(!unique.size)throw Error('Keine weiteren passenden Songs gefunden.');
+  if(!unique.size&&!films.length)throw Error('Keine weiteren passenden Songs gefunden.');
   let deck=[...unique.values()];
   if((g.settings.difficulty||'random')!=='random'){
    const groups=new Map();
@@ -326,8 +534,13 @@ async function spDrawRandom(){
     deck.push(...candidates);
    }
   }
+  if(deck.length && films.length){
+   const genreCount=new Set(deck.map(t=>t.genre)).size;
+   const filmSlots=Math.max(1,Math.round(deck.length/genreCount));
+   deck.push(...shuffled(films).slice(0,filmSlots));
+  }else deck.push(...films);
   if(!deck.length)throw Error('Keine eindeutigen Hörerzahlen gefunden. Erneut vorbereiten oder Zufall wählen.');
-  g.deck=shuffled(deck);g.phase='guess';spMsg='';takePrepared(g);
+  g.deck=mixGenres(deck);g.phase='guess';spMsg='';takePrepared(g);
  }catch(e){if(game===g)spMsg=e.message}
  finally{if(spBusy===g)spBusy=null;if(game===g&&page==='game')renderGame()}
 }
@@ -339,7 +552,7 @@ function spSetSource(v){setupChange();cfg.spSource=v;save();renderSetup()}
 function spCard(){
  let body;
  if(!spSecure())body='<div class="notice warn">Öffne Zeitklang über https:// oder http://127.0.0.1. Als Datei vom Gerät geöffnet funktioniert die Anmeldung nicht.</div>';
- else body=`<div><label for="clientid">Client ID aus dem Spotify Dashboard</label><input id="clientid" value="${esc(cfg.clientId||'')}" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="setupChange()"></div><div class="notice">Redirect URI, genau so im Dashboard eintragen:<br><strong style="overflow-wrap:anywhere;user-select:all">${esc(spRedirect())}</strong></div>`+(!sp.refresh?button('Mit Spotify anmelden','spLogin()','primary'):`<div><label for="spsource">Songauswahl</label><select id="spsource" onchange="spSetSource(this.value)"><option value="random" ${spIsRandom(cfg)?'selected':''}>Zufall aus ganz Spotify</option><option value="list" ${spIsRandom(cfg)?'':'selected'}>Meine Playlist</option></select></div>${spIsRandom(cfg)?'':`<div><label for="splist">Playlist (eigene oder gemeinsame)</label><select id="splist" onchange="spPickList(this.value)"><option value="">${spLists?'Bitte wählen':'Wird geladen …'}</option>${(spLists||[]).map(l=>`<option value="${esc(l.id)}" ${l.id===sp.list?'selected':''}>${esc(l.name)}</option>`).join('')}</select></div>${sp.list?`<p class="small">${esc(sp.listName)}: ${spEligible(cfg).length} von ${sp.tracks.length} Songs im Jahresbereich</p>`:''}`}<div class="actions">${spIsRandom(cfg)?'':button('Playlists neu laden','spLoadLists()','compact')}</div>`);
+ else body=`<div><label for="clientid">Client ID aus dem Spotify Dashboard</label><input id="clientid" value="${esc(cfg.clientId||'')}" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="setupChange()"></div><div class="notice">Redirect URI, genau so im Dashboard eintragen:<br><strong style="overflow-wrap:anywhere;user-select:all">${esc(spRedirect())}</strong></div>`+(!sp.refresh?button('Mit Spotify anmelden','spLogin()','primary'):`<div><label for="spsource">Songauswahl</label><select id="spsource" onchange="spSetSource(this.value)"><option value="random" ${spIsRandom(cfg)?'selected':''}>Zufall nach Genre</option><option value="list" ${spIsRandom(cfg)?'':'selected'}>Meine Playlist</option></select></div>${spIsRandom(cfg)?'':`<div><label for="splist">Playlist (eigene oder gemeinsame)</label><select id="splist" onchange="spPickList(this.value)"><option value="">${spLists?'Bitte wählen':'Wird geladen …'}</option>${(spLists||[]).map(l=>`<option value="${esc(l.id)}" ${l.id===sp.list?'selected':''}>${esc(l.name)}</option>`).join('')}</select></div>${sp.list?`<p class="small">${esc(sp.listName)}: ${spEligible(cfg).length} von ${sp.tracks.length} Songs im Jahresbereich</p>`:''}`}<div class="actions">${spIsRandom(cfg)?'':button('Playlists neu laden','spLoadLists()','compact')}</div>`);
  if(spSecure()&&sp.refresh){const cut=body.indexOf('<div><label for="spsource">');body=body.slice(cut)+`<details class="fold"><summary>Verbindung &amp; Keys</summary><div class="stack">${body.slice(0,cut)}${button('Abmelden','spLogout()','compact')}</div></details>`}
  return `<section class="section"><h2>Spotify</h2><div class="stack">${body}</div><p id="sp-msg" class="feedback" role="alert">${esc(spMsg)}</p></section>`;
 }
@@ -397,7 +610,8 @@ function renderSetup(){
  ${GENRES.map((g,i)=>`<button class="chip ${cfg.genres.includes(g)?'selected':''}" aria-pressed="${cfg.genres.includes(g)}" onclick="pickGenre(GENRES[${i}])">${esc(g)}</button>`).join('')}</div>
  <div class="spacer"></div></div><div class="split"><div><label for="from">Von Jahr</label><input id="from" type="number" inputmode="numeric" min="${MINYEAR}" max="${THISYEAR}" value="${esc(cfg.from)}" oninput="setupChange()"></div><div><label for="to">Bis Jahr</label><input id="to" type="number" inputmode="numeric" min="${MINYEAR}" max="${THISYEAR}" value="${esc(cfg.to)}" oninput="setupChange()"></div></div>
  <p class="small" style="margin-top:8px" id="poolcount" ${cfg.mode!=='pool'?'hidden':''}>${poolCount()} passende Songs</p></section>
- ${cfg.mode==="pool"?lbDifficultyCard():cfg.mode==="spotify"?`<section class="section"><h2>Schwierigkeit</h2><select aria-label="Schwierigkeit" onchange="setDifficulty(this.value)">${Object.entries(LB_LEVELS).map(([v,n])=>`<option value="${v}" ${(cfg.difficulty||'random')===v?'selected':''}>${n}</option>`).join('')}</select>${(cfg.difficulty||'random')==='random'?'':`<p class="small">Beim Start bis zu 60 Kandidaten für den Spielvorrat. Einfach verwendet die oberen 20 %, Normal die oberen 50 %, Schwer die unteren 50 % nach unterschiedlichen ListenBrainz-Hörern. Titel ohne Hörerzahl fallen aus der Wertung.</p><label for="sp-lb">ListenBrainz User Token</label><input id="sp-lb" type="password" autocomplete="off" value="${esc(lbToken)}" oninput="setLbToken(this.value)">`}</section>`:""}
+ ${cfg.mode==="pool"?lbDifficultyCard():cfg.mode==="spotify"&&!onlyFilms(cfg)?`<section class="section"><h2>Schwierigkeit</h2><select aria-label="Schwierigkeit" onchange="setDifficulty(this.value)">${Object.entries(LB_LEVELS).map(([v,n])=>`<option value="${v}" ${(cfg.difficulty||'random')===v?'selected':''}>${n}</option>`).join('')}</select>${(cfg.difficulty||'random')==='random'?'':`<p class="small">Beim Start bis zu 60 Kandidaten für den Spielvorrat. Einfach verwendet die oberen 20 %, Normal die oberen 50 %, Schwer die unteren 50 % nach unterschiedlichen ListenBrainz-Hörern. Titel ohne Hörerzahl fallen aus der Wertung.</p><label for="sp-lb">ListenBrainz User Token</label><input id="sp-lb" type="password" autocomplete="off" value="${esc(lbToken)}" oninput="setLbToken(this.value)">`}</section>`:""}
+ ${cfg.mode==='spotify'&&usesFilmList(cfg)?'<p class="notice">Filmmusik kommt ausschließlich aus „Zeitklang – Film &amp; Serien Themes“. Gesucht ist der Film oder die Serie. Die Schwierigkeit gilt nur für die übrigen Genres. Der Jahresfilter nutzt das Spotify-Albumjahr.</p>':''}
  <details class="fold"><summary>Mitspieler &amp; Regeln</summary><section class="section"><label for="names">Namen, durch Kommas getrennt</label><input id="names" value="${esc(cfg.names)}" placeholder="Jan, Natalie" oninput="setupChange()"><div class="spacer"></div><label for="goal">Punkte zum Sieg</label><select id="goal" onchange="setupChange()">${[5,10,15,20,30,50].map(n=>`<option value="${n}" ${+cfg.goal===n?'selected':''}>${n} Punkte</option>`).join('')}</select>
  <div class="spacer"></div><div class="option-row"><input id="requireYear" type="checkbox" ${cfg.requireYear?'checked':''} onchange="setupChange()"><div><label for="requireYear">Jahr muss ebenfalls stimmen</label><p class="small">Optional als zusätzliche Bedingung für den ganzen Songpunkt, ohne eigene Jahreswertung.</p></div></div><p class="small" style="margin-top:9px">1 Punkt pro Song. Bei Gleichstand wird dieser Punkt auf die ausgewählten Spieler aufgeteilt.</p></section></details>
  <div id="setup-error" class="feedback" role="alert"></div><div class="sticky">${button(game?'Neues Spiel starten':'Spiel starten','startGame()','primary wide')}</div>`;
@@ -405,9 +619,15 @@ function renderSetup(){
 function startGame(){
  setupChange();let names=cfg.names.split(',').map(s=>s.trim()).filter(Boolean).slice(0,9);let err=$('#setup-error');if(!validYear(cfg.from)||!validYear(cfg.to)||cfg.from>cfg.to){err.textContent='Bitte einen gültigen Jahresbereich auswählen.';return}if(!names.length||names.length>8){err.textContent='Bitte 1 bis 8 Spielernamen eingeben.';return}if(cfg.mode==='pool'&&!poolCount()){err.textContent='Keine Songs entsprechen der Auswahl. Erweitere die Filter oder füge Songs zum Pool hinzu.';return}
  if(cfg.mode==='pool'&&(cfg.difficulty||'random')!=='random'&&lbRunning){err.textContent='Bitte warte, bis die Hörerdaten geladen sind, oder brich den Ladevorgang ab.';return}if(cfg.mode==='pool'&&!poolCandidates(cfg).length){err.textContent='Keine Songs für diese Schwierigkeitsstufe. Lade Hörerdaten im Songpool oder wähle Zufall.';return}
- if(cfg.mode==='spotify'&&(cfg.difficulty||'random')!=='random'&&!lbToken){err.textContent='Bitte ListenBrainz User Token eintragen oder Zufall wählen.';return}
- if(cfg.mode==='spotify'&&(!sp.refresh||(!spIsRandom(cfg)&&!spEligible(cfg).length))){err.textContent='Bitte bei Spotify anmelden und eine Playlist mit Songs im Jahresbereich wählen.';return}
- const begin=()=>{closeModal();stopAudio();spPause();spLoaded=null;oldGame=false;game={kind:'party',settings:{...cfg,genres:[...cfg.genres]},players:names.map(name=>({name,units:0})),round:1,used:[],phase:'guess',track:null,selected:[],winners:[],history:[]};draw();page='game';save();render();};
+ if(cfg.mode==='spotify'&&!onlyFilms(cfg)&&(cfg.difficulty||'random')!=='random'&&!lbToken){err.textContent='Bitte ListenBrainz User Token eintragen oder Zufall wählen.';return}
+ if(cfg.mode==='spotify'&&(!sp.refresh||(!spIsRandom(cfg)&&!onlyFilms(cfg)&&!spEligible(cfg).length))){err.textContent='Bitte bei Spotify anmelden und eine Playlist mit Songs im Jahresbereich wählen.';return}
+ const begin=()=>{closeModal();stopAudio();spPause();spLoaded=null;oldGame=false;game={kind:'party',settings:{...cfg,genres:[...cfg.genres]},players:names.map(name=>({name,units:0})),round:1,used:[],phase:'guess',track:null,selected:[],winners:[],history:[]};
+ if(cfg.mode==='spotify'){
+  game.includeFilms=usesFilmList(cfg);
+  game.filmOnly=onlyFilms(cfg);
+  if(!spIsRandom(cfg)&&!game.filmOnly)game.playlistPool=spEligible(cfg);
+ }
+ draw();page='game';save();render();};
  spMsg='';if(game)showModal('<h2>Neues Spiel starten?</h2><p class="muted">Das laufende Spiel wird beendet.</p><div class="row" style="margin-top:16px">'+button('Abbrechen','closeModal()')+'<button class="btn primary" id="confirm-new">Neu starten</button></div>'),$('#confirm-new').onclick=begin;else begin();
 }
 function draw(){game.track=null;game.hint=false;if(game.settings.mode==='spotify'){if(game.deck)takePrepared(game);else setTimeout(spDrawRandom);return}if(game.settings.mode==='pool'){let eligible=poolCandidates(game.settings).filter(t=>!game.used.includes(t.id));if(!eligible.length){game.phase='exhausted';return}const t=eligible[Math.floor(Math.random()*eligible.length)];game.track={...t};game.used.push(t.id)}}
@@ -435,7 +655,7 @@ function commitResult(){
  if(game.phase!=='result')return;
  const units=share(),selected=game.selected.slice(),t=game.track;
  for(const i of selected)game.players[i].units+=units;
- game.history.push({round:game.round,answer:t?{title:t.title,artist:t.artist,year:t.year}:null,awards:selected.map(i=>({name:game.players[i].name,units}))});
+ game.history.push({round:game.round,answer:t?{title:t.work||t.title,artist:t.artist,year:t.year}:null,awards:selected.map(i=>({name:game.players[i].name,units}))});
  const max=Math.max(...game.players.map(count));
  if(max>=game.settings.goal*POINT){game.winners=game.players.map((p,i)=>count(p)===max?i:-1).filter(i=>i>=0);game.phase='won';save();renderGame()}
  else nextRound()
@@ -453,6 +673,7 @@ function filmCredit(t){
 }
 function songGenreInfo(t,s){
  const value=typeof t?.genre==='string'?t.genre.trim():'';
+ if(t?.work)return {label:'Genre',value:'Filmmusik',known:true};
  if(value&&normalize(value)!=='spotify'){
   return {label:s.mode==='spotify'&&spIsRandom(s)?'Suchgenre':'Genre',value,known:true};
  }
@@ -473,8 +694,8 @@ function renderGame(){
  if(game.phase==='exhausted'){html+=`<section class="section"><h2>Songpool aufgebraucht</h2><p class="muted">${s.mode==='spotify'?'Der vorbereitete Vorrat ist aufgebraucht. Mit Weiterziehen bereitest du weitere Titel vor.':'Alle passenden Songs wurden gezogen. Ergänze den Songpool oder beende das Spiel.'}</p><div class="row" style="margin-top:12px">${s.mode==='spotify'?button('Zum Menü',"go('setup')"):button('Songpool öffnen',"go('pool')")}${button('Weiterziehen','retryPool()','primary')}</div><div class="spacer"></div>${button('Spiel beenden','endEarly()','wide')}</section>`;view.innerHTML=html;return}
  if(game.phase==='result'){
  let n=game.selected.length,units=share(),willWin=game.selected.some(i=>count(game.players[i])+units>=s.goal*POINT);
- let reveal=t?`<section class="song-reveal"><div class="small" style="margin-top:0">Auflösung</div><div class="songname">${esc(t.title)}</div><div class="artistname">${esc(t.artist)}</div>${filmCredit(t)}<div class="small">${esc(t.year)} · ${esc(songGenreInfo(t,s).label)}: ${esc(songGenreInfo(t,s).value)}</div>${s.mode==="pool"||lbCount(t)!==null?`<div class="small">${esc(lbSongStatus(t))}</div>`:""}${t.url?`<a class="btn compact" style="margin-top:10px" target="_blank" rel="noopener" href="${esc(t.url)}">In Spotify öffnen</a>`:''}</section>`:`<section class="song-reveal"><h2>Song auflösen</h2><p class="muted">Prüft Titel, Interpret${s.requireYear?' und Erscheinungsjahr':''} im externen Musikplayer. Wählt dann aus, wer richtig geraten hat.</p></section>`;
- html+=reveal+`<section class="section"><h2>Wer hat den Song erraten?</h2><p class="small">Wähle eine oder mehrere Personen. Bei mehreren richtigen Personen wird der eine Punkt gleichmäßig geteilt.</p><div class="winner-grid">${game.players.map((p,i)=>{let selected=game.selected.includes(i);return `<button type="button" class="winner-choice ${selected?'selected':''}" aria-pressed="${selected}" onclick="selectWinner(${i})"><span class="person-name">${esc(p.name)}</span>${selected?`<span class="person-score">+${fmt(units)} P</span>`:`<span class="pick-indicator" aria-hidden="true">+</span>`}</button>`}).join('')}</div>
+ let reveal=t?`<section class="song-reveal"><div class="small" style="margin-top:0">${esc(t.kind||'Auflösung')}</div><div class="songname">${esc(t.work||t.title)}</div><div class="artistname">${t.work?esc(t.title)+' · ':''}${esc(t.artist)}</div>${t.work?'':filmCredit(t)}<div class="small">${esc(t.year)} · ${esc(songGenreInfo(t,s).label)}: ${esc(songGenreInfo(t,s).value)}</div>${s.mode==="pool"||lbCount(t)!==null?`<div class="small">${esc(lbSongStatus(t))}</div>`:""}${t.url?`<a class="btn compact" style="margin-top:10px" target="_blank" rel="noopener" href="${esc(t.url)}">In Spotify öffnen</a>`:''}</section>`:`<section class="song-reveal"><h2>Song auflösen</h2><p class="muted">Prüft Titel, Interpret${s.requireYear?' und Erscheinungsjahr':''} im externen Musikplayer. Wählt dann aus, wer richtig geraten hat.</p></section>`;
+ html+=reveal+`<section class="section"><h2>${t?.work?'Wer hat den Film oder die Serie erraten?':'Wer hat den Song erraten?'}</h2><p class="small">Wähle eine oder mehrere Personen. Bei mehreren richtigen Personen wird der eine Punkt gleichmäßig geteilt.</p><div class="winner-grid">${game.players.map((p,i)=>{let selected=game.selected.includes(i);return `<button type="button" class="winner-choice ${selected?'selected':''}" aria-pressed="${selected}" onclick="selectWinner(${i})"><span class="person-name">${esc(p.name)}</span>${selected?`<span class="person-score">+${fmt(units)} P</span>`:`<span class="pick-indicator" aria-hidden="true">+</span>`}</button>`}).join('')}</div>
  <div class="allocation"><div><strong>${n===0?'Keine Punkte':n===1?'1 Punkt':fmt(units)+' P pro Person'}</strong><p class="small">${n===0?'Niemand ausgewählt':n===1?'Voller Songpunkt':n+' Personen teilen 1 Punkt (je 1/'+n+').'}</p></div>${n?button('Auswahl löschen','clearWinners()','compact'):''}</div></section>
  <div class="sticky">${button(willWin?'Punkte übernehmen &amp; Ergebnis':n?'Punkte übernehmen · Nächster Song':'Niemand · Nächster Song','commitResult()','primary wide')}</div>`;
  view.innerHTML=html;return}
@@ -486,7 +707,7 @@ function renderGame(){
  else if(local)player=big('toggleAudio()',currentAudio===t.id&&!audio.paused)+tip+'<p id="playError" class="feedback"></p>';
  else if(s.mode==='pool')player=`<div class="row">${button('Songinfo für Spielleitung','showTrack()','primary wide')}</div><div class="spacer"></div>${tip}`;
  else player='<p class="muted">Die Spielleitung spielt den Song ab.</p>';
- html=`<div class="turn"><h1>Song ${game.round}</h1><span class="roundtag">Ziel: ${s.goal} P</span></div>${scores}<section class="musicpanel">${sm?'<p class="small">Wiedergabe über Spotify Connect</p>':''}${songGenreBadge(t,s)}${s.mode==="pool"?`<p class="small" style="margin-bottom:8px">Schwierigkeit: ${esc(LB_LEVELS[s.difficulty||"random"]||"Zufall")}</p>`:""}${player}<div class="spacer"></div>${button('Überspringen','skipRound()','compact')}</section>
+ html=`<div class="turn"><h1>Song ${game.round}</h1><span class="roundtag">Ziel: ${s.goal} P</span></div>${scores}${game.filmNotice?`<p class="notice">${esc(game.filmNotice)}</p>`:""}<section class="musicpanel">${sm?'<p class="small">Wiedergabe über Spotify Connect</p>':''}${songGenreBadge(t,s)}${t?.work?'<p class="small">Welcher Film oder welche Serie?</p>':""}${s.mode==="pool"?`<p class="small" style="margin-bottom:8px">Schwierigkeit: ${esc(LB_LEVELS[s.difficulty||"random"]||"Zufall")}</p>`:""}${player}<div class="spacer"></div>${button('Überspringen','skipRound()','compact')}</section>
  <div class="sticky">${button('Song auflösen','revealSong()','primary wide',sm&&!t?'disabled':'')}</div>`;view.innerHTML=html;
 }
 function showHint(){game.hint=true;save();renderGame()}
